@@ -1,0 +1,15 @@
+# Guidelines for the AI Developer
+
+- Build a real, working app, not just a visual demo.
+- Work incrementally and keep the project compilable after each phase.
+- Use APIs compatible with the selected minimum iOS version.
+- Do not replace real features with decorative buttons or simulated data.
+- Sample data lives only in previews and tests.
+- Do not add features outside the specification without technical justification.
+- Avoid very large files and unnecessary concentration of logic.
+- Prefer reusable components, maintainable code and separation of responsibilities.
+- Document relevant technical decisions.
+- Verify each implementation by building and testing when the environment allows.
+- Do not mark a feature as done until it is implemented and verified.
+- Keep the visual design ready to receive the final graphic references.
+- Code, identifiers, comments and documentation are written in English.

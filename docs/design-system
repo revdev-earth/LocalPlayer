@@ -1,0 +1,74 @@
+# Design System
+
+Spotify is the reference for ergonomics, visual density, layout, cover sizes and navigation, but the app has its own identity and must not reproduce Spotify's logos, graphics or branding.
+
+## Visual direction
+
+Dark interface, blue as primary color, compact typography, cover art as protagonist, simple iconography, sufficient contrast, moderately rounded corners, smooth animations, subtle gradients, tight and consistent spacing.
+
+Blue is used mainly for buttons, selections, active filters, favorites and playback states. All colors are centralized as design tokens and never defined inline in screens.
+
+## Initial palette
+
+| Element | Color |
+|---|---|
+| Main background | #121212 |
+| Secondary background | #181818 |
+| Cards | #242424 |
+| Elevated surfaces | #303030 |
+| Primary blue | #3478F6 |
+| Light blue | #60A5FA |
+| Dark blue | #174EA6 |
+| Primary text | #FFFFFF |
+| Secondary text | #B3B3B3 |
+| Tertiary text | #858585 |
+| Separators | #2A2A2A |
+
+## Typography
+
+SF Pro (system font). Moderate sizes, regular/medium/semibold/bold used consistently. No oversized titles. Respect Dynamic Type and system accessibility options.
+
+| Element | Initial size |
+|---|---:|
+| Main header | 24 pt |
+| Collection title | 22–26 pt |
+| Section title | 18–20 pt |
+| Song name | 15–16 pt |
+| Playlist name | 15–16 pt |
+| Artist and secondary info | 12–13 pt |
+| Filters | 13 pt |
+| Mini player | 13–14 pt |
+| Bottom navigation | 10–11 pt |
+| Playback time | 11–12 pt |
+
+## Dimensions and spacing
+
+| Component | Initial size |
+|---|---:|
+| Side margin | 16 pt |
+| Spacing between elements | 8–12 pt |
+| Song cover | 44 × 44 pt |
+| Playlist cover | 64 × 64 pt |
+| Mini player cover | 40 × 40 pt |
+| Song row | 56–60 pt |
+| Mini player | 60–64 pt |
+| Filter visual height | 32–34 pt |
+| Card radius | 6–10 pt |
+| General icons | 20–24 pt |
+| Main play button | 56–64 pt |
+| Minimum touch area | 44 × 44 pt |
+
+Adapt to all iPhone sizes and safe areas. Keep controls visually compact without shrinking their touch target.
+
+## Reusable components
+
+```text
+AppColors        AppTypography    AppSpacing       AppTheme
+TrackRow         PlaylistRow      AlbumRow         FolderRow
+ArtworkView      ArtworkGrid      FilterChip       TagChip
+SearchBar        SectionHeader    PrimaryPlayButton FavoriteButton
+MiniPlayer       PlaybackSlider   BottomNavigation TrackContextMenu
+EmptyStateView   ImportProgressView
+```
+
+Components are centralized to guarantee visual consistency.

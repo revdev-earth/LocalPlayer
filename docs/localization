@@ -1,0 +1,27 @@
+# Localization
+
+The user can choose the app language from Settings.
+
+## Supported languages (initial)
+
+| Language | Code |
+|---|---|
+| English (default, development language) | `en` |
+| German | `de` |
+| Spanish | `es` |
+
+More languages may be added later without architectural changes.
+
+## Requirements
+
+- All user-facing strings live in a String Catalog (`.xcstrings`); no hard-coded text in views.
+- Settings include a language picker: System default, English, German, Spanish.
+- The selected language is persisted locally and applied to the app's UI.
+- Dates, durations, numbers and sizes use locale-aware formatting.
+- Layouts must tolerate longer strings (German) and Dynamic Type.
+- Sample data in previews stays language-neutral where possible.
+
+## Notes
+
+- Code, identifiers and docs remain in English regardless of the UI language.
+- Implementation approach (in-app override vs. system per-app language setting) to be decided in Phase 1 and documented here.

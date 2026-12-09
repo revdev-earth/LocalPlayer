@@ -1,0 +1,72 @@
+# Library and Collections
+
+The library is the organizational center of the app.
+
+## Categories
+
+All songs, Favorites, Playlists, Albums, Artists, Folders, Tags, Recently added.
+
+- Toggle between list and grid where applicable.
+- Sort options: alphabetical, import date, recently played, artist, album, duration, manual order.
+- Remember display and sorting preferences.
+
+## Custom albums
+
+Albums created independently of the tracks' original metadata. Original albums (detected from metadata) are clearly distinguished from custom albums.
+
+- Create, name, rename and delete albums.
+- Optional description and custom cover.
+- Add, remove and manually reorder songs.
+- Play the whole album, with optional shuffle.
+- A song can belong to several custom albums.
+- Deleting an album never deletes music files.
+
+## Playlists
+
+Fully custom lists with a name, cover, optional description and an ordered collection of songs.
+
+- Create, rename, duplicate and delete playlists.
+- Add songs individually or in bulk; remove songs.
+- Reorder with drag and drop; the order persists after closing the app.
+- Change the cover.
+- Play from any song, in order, or shuffled.
+- A song can be in many playlists without duplicating the audio file.
+
+## Folders
+
+Virtual folders, independent from the physical folders where files are stored.
+
+- Group playlists, custom albums and other folders.
+- Create, rename, move and delete folders.
+
+```text
+Library
+├── Favorites
+├── Dance
+│   ├── Bachata
+│   ├── Salsa
+│   └── Kizomba
+├── Electronic
+│   ├── Techno
+│   ├── House
+│   └── Drum and Bass
+└── Chill
+    ├── Relax
+    └── Instrumental
+```
+
+## Tags
+
+Custom tags that work independently from the genre in the metadata. A song can have many tags (e.g. Bachata, Romantic, Slow, Dance).
+
+- Create, rename and delete tags.
+- Assign or remove tags on one or many songs.
+- Find all songs for a tag, and combine tag filters.
+- Tags can be added easily from each song's context menu.
+
+## Favorites
+
+An automatic collection of favorite songs.
+
+- Heart icon to add or remove, available in the player, mini player and song menus.
+- Supports search, sorting, play all, shuffle and manual reordering.

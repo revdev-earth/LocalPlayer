@@ -1,0 +1,27 @@
+# Track Metadata
+
+Automatically extract the metadata available in each audio file.
+
+## Fields
+
+- Title
+- Artist
+- Album artist
+- Original album
+- Genre
+- Year
+- Duration
+- Track number
+- Disc number
+- Embedded artwork
+- Audio format
+- File size
+- Import date
+- Sample rate and bitrate, when available
+
+## Rules
+
+- Use the file name when no title is defined.
+- Users can edit metadata manually from the app.
+- Edits are stored in the local database and do not alter the original file's metadata.
+- Keep the original information and allow restoring it.

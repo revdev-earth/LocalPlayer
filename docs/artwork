@@ -1,0 +1,22 @@
+# Artwork and Images
+
+Images are central to the app's visual identity.
+
+## Sources
+
+- **Songs:** extract embedded artwork automatically; allow a custom image on any song.
+- **Albums:** use original covers when available; custom image for manually created albums.
+- **Playlists:** choose images from Photos or Files, with a basic square crop tool. Generate a collage of up to four different covers when no custom image is set.
+
+## Image priority
+
+1. Custom image
+2. Original cover
+3. Automatic collage, when applicable
+4. Default image
+
+## Performance
+
+- Store custom images locally.
+- Use thumbnails and an image cache.
+- Never load full-resolution images in lists.

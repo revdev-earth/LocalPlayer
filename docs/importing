@@ -1,0 +1,31 @@
+# Music Importing
+
+Files are browsed through the native iOS picker (`fileImporter` or `UIDocumentPickerViewController`).
+
+## Features
+
+- Browse files and folders.
+- Access files on the iPhone, iCloud Drive and other Files providers.
+- Select one or several songs.
+- Import whole folders, including subfolders.
+- Search files from the native picker.
+- Show import progress.
+- Cancel an import.
+- Detect duplicate files.
+- Identify incompatible files.
+
+Handle permissions with security-scoped URLs and respect iOS file access restrictions.
+
+## Initial formats
+
+MP3, AAC, M4A, WAV, FLAC, ALAC, AIFF.
+
+Validate each file with the audio engine before adding it to the library.
+
+## Storage
+
+- Copy imported files into the app's private storage so they are available offline.
+- Keep the original files untouched.
+- Never create multiple copies of a song when it is added to different albums or playlists.
+- Use unique identifiers and hashes to detect identical files.
+- Store relative paths in the database so the app container location can change safely.

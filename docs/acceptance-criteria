@@ -1,0 +1,23 @@
+# Acceptance Criteria
+
+The app is considered functional when it can:
+
+- Import real music from Files.
+- Play music without internet.
+- Keep playing with the iPhone locked.
+- Be controlled from AirPods and the lock screen.
+- Create and edit playlists.
+- Create and edit custom albums.
+- Create folders.
+- Add tags to songs.
+- Manage favorites.
+- Reorder songs manually.
+- Search music by metadata and tags.
+- Show original covers.
+- Assign custom images.
+- Manage the playback queue.
+- Restore the last session.
+- Keep its data after restarting.
+- Avoid unnecessary file duplication.
+- Keep a compact, consistent and smooth interface.
+- Build and run correctly in Xcode and on a real iPhone.

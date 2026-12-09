@@ -1,0 +1,20 @@
+# Technical Decisions and Status
+
+## Decisions
+
+- **iPhone only, iOS 17+.** The template defaulted to iOS 27.2 and every Apple platform; the target was changed to iPhone with iOS 17 as the minimum.
+- **Default actor isolation is MainActor** (template setting). Heavy work (hashing, copying, metadata, thumbnails) is marked `@concurrent` / `nonisolated` and returns `Sendable` values; SwiftData is only touched on the main actor.
+- **Relations by id.** `CollectionTrack`, `TrackTag` and `FolderItem` link by UUID. Services enforce integrity (deleting a song removes its collection entries, tags and history; deleting a playlist/album removes folder references).
+- **Sub-folders** use `Folder.parentFolderID` only; `FolderItem` holds playlists and albums. An item lives in at most one folder.
+- **Revision counter.** `LibraryRevision` is bumped after every change; screens reload with `.task(id: revision)`. `TrackRepository` caches the track list per revision.
+- **Single services container.** `AppServices` creates one player, one importer and one instance of every service.
+- **Language.** The app overrides the SwiftUI locale (`AppLanguage`), so switching language is instant. Text built outside views uses `L10n` (language bundle).
+- **Sheets.** `AppSheetHost` presents sheets from the root, or from the full player while it is open.
+- **Docs** are excluded from the app bundle with `EXCLUDED_SOURCE_FILE_NAMES = */docs/*`.
+
+## Status
+
+- Foundations, import, metadata, playback (queue, shuffle, repeat, session restore, lock screen / remote commands, interruptions, route changes), organization (favorites, playlists, albums, folders, tags, search) and the main screens are implemented.
+- Verified in the iPhone 17 simulator: build, folder import (duplicate and incompatible detection), playback, mini player, full player, library.
+- Still to verify on a real iPhone: lock-screen playback, AirPods controls, interruptions, large libraries, mass imports.
+- Reference mockups: `design-reference.png`. Pending visual polish: import landing screen with supported-format chips, tag icons in the tag list, expandable folder tree, "Add songs" in the queue.

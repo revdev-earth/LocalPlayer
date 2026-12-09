@@ -1,0 +1,36 @@
+# Services and Performance
+
+## Core services
+
+| Service | Responsibility |
+|---|---|
+| AudioPlayerService | Playback engine |
+| AudioSessionService | Sessions and interruptions |
+| RemoteCommandService | External controls |
+| NowPlayingService | Now Playing information |
+| PlaybackQueueService | Queue management |
+| FileImportService | File importing |
+| MetadataService | Metadata reading |
+| ArtworkService | Cover management |
+| ImageCacheService | Cache and thumbnails |
+| LibraryService | Library management |
+| PlaylistService | Playlists |
+| AlbumService | Custom albums |
+| FolderService | Folders |
+| TagService | Tags |
+| SearchService | Search and filtering |
+| FavoritesService | Favorites |
+| StorageService | Local storage |
+| HistoryService | Listening history |
+
+Keep a single shared instance of the main playback service. Screens must never create their own player.
+
+## Performance
+
+- Smooth navigation even with libraries of thousands of songs.
+- Use `LazyVStack` and `LazyVGrid` where appropriate.
+- Process imports, hashes, metadata and images asynchronously, never blocking the main thread.
+- Use thumbnails sized for each component.
+- Avoid loading whole audio files into memory.
+- Manage player observers and resources correctly.
+- Optimize SwiftData queries, searches and filters.

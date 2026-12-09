@@ -1,0 +1,24 @@
+# Privacy, Storage and Settings
+
+## Privacy and storage
+
+- Fully local operation.
+- No external analytics, advertising identifiers or personal information collected.
+- No registration and no internet connection required.
+- Request only the permissions that are necessary.
+- Let the user see the space used by the music library.
+- Songs, covers, tags, favorites and collections persist after restarting the app.
+- Clearly explain permanent file deletion and its consequences.
+
+## Settings
+
+A simple screen with:
+
+- Storage information.
+- Number of songs, playlists and albums.
+- Display preferences.
+- Sorting preferences.
+- App language selection (see `localization`).
+- App information.
+
+Prepare the architecture to add features later without introducing them in the first version.

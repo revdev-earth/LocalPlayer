@@ -1,0 +1,27 @@
+# Local Music Player for iOS — Documentation
+
+Index of the project specification. Each file covers one topic and can be read on its own.
+
+| File | Contents |
+|---|---|
+| overview | Project goal and scope |
+| tech-and-architecture | Technologies, MVVM and folder structure |
+| importing | Music import and storage |
+| metadata | Track metadata |
+| library | Library, albums, playlists, folders, tags and favorites |
+| artwork | Covers and images |
+| playback | Playback, queue and session persistence |
+| navigation-and-screens | Navigation, screens, mini player and menus |
+| design-system | Colors, typography, dimensions and components |
+| data-model | SwiftData models |
+| services-and-performance | Core services and performance |
+| privacy-and-settings | Privacy, storage and settings |
+| localization | App languages and language selection |
+| phases | Implementation phases |
+| acceptance-criteria | Acceptance criteria |
+| ai-guidelines | Working rules for the AI developer |
+
+## Conventions
+
+- Documentation, code, identifiers and comments are written in English.
+- Files in `docs/` use lowercase names, no extension, and hyphens as separators.

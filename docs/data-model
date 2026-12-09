@@ -1,0 +1,37 @@
+# Data Model
+
+SwiftData stores the music organization. Implement proper relationships, delete rules and referential integrity. Use explicit positions to preserve manual ordering.
+
+## Track
+`id, title, artist, albumArtist, originalAlbum, genre, year, trackNumber, discNumber, duration, relativeFilePath, fileHash, fileFormat, fileSize, originalArtworkPath, customArtworkPath, originalMetadata, dateAdded, lastPlayedAt, playCount, isFavorite, favoritePosition`
+
+## Album (custom)
+`id, name, description, artworkPath, createdAt, updatedAt`
+
+## Playlist
+`id, name, description, artworkPath, createdAt, updatedAt, lastPlayedAt`
+
+## Folder (virtual)
+`id, name, parentFolderID, createdAt, position`
+
+## Tag
+`id, name, color, createdAt`
+
+## CollectionTrack
+Ordered relation between a song and a collection.
+`id, collectionID, collectionType, trackID, position, dateAdded`
+
+## TrackTag
+`trackID, tagID`
+
+## FolderItem
+Contents of a folder.
+`id, folderID, itemID, itemType, position`
+
+## PlaybackState
+Persistent player state.
+`currentTrackID, currentPosition, queueTrackIDs, currentQueueIndex, shuffleEnabled, repeatMode, sourceCollectionID`
+
+## ListeningHistory
+Local playback history.
+`id, trackID, playedAt, listenedDuration`

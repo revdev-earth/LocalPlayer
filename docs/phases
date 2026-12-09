@@ -1,0 +1,46 @@
+# Implementation Phases
+
+## Phase 1 — Foundations
+- Create the Xcode project.
+- Set up the architecture.
+- Create the SwiftData models.
+- Implement the design system.
+- Implement navigation.
+- Prepare sample data exclusively for SwiftUI Previews.
+
+## Phase 2 — Library and importing
+- Native file browser.
+- Import songs and folders.
+- Storage management.
+- Metadata and artwork extraction.
+- Duplicate detection.
+- Show the real library.
+
+## Phase 3 — Playback engine
+- Play and pause, progress.
+- Next/previous navigation.
+- Background playback and lock screen integration.
+- AirPods and Bluetooth integration.
+- Queue, repeat and shuffle.
+- Save and restore state.
+
+## Phase 4 — Music organization
+- Favorites, playlists, custom albums, folders, tags.
+- Manual reordering.
+- Search and filters.
+
+## Phase 5 — Final interface
+- Home, Library and Search screens.
+- Collection screens.
+- Mini player and full player.
+- Image management.
+- Apply the reference graphic designs, which will be provided later.
+
+## Phase 6 — Testing and refinement
+- Test on a real iPhone.
+- Verify lock-screen playback, AirPods controls and interruptions.
+- Test mass imports, data persistence and large libraries.
+- Fix bugs.
+- Refine dimensions and animations.
+
+The project must remain compilable after each phase.

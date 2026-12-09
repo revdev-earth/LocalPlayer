@@ -1,0 +1,87 @@
+# Navigation and Screens
+
+## Main navigation
+
+A compact bottom bar inspired by Spotify, with four sections:
+
+| Section | Purpose |
+|---|---|
+| Home | Quick access to music |
+| Search | Search and browsing |
+| Library | Organization of collections |
+| Create | Import and create content |
+
+- A persistent mini player sits above the bottom bar when a song is selected.
+- Context menus and modal sheets for secondary actions.
+- Settings open from an icon at the top.
+
+## Home
+
+Content comes only from the personal library.
+
+- Quick access to favorites.
+- Recently used playlists.
+- Custom albums.
+- Recently listened.
+- Recently added music.
+
+Compact cards and cover grids, vertical scrolling and horizontal carousels. Avoid oversized headers, promotional banners and unnecessary empty space.
+
+## Search
+
+- General search bar with live results.
+- Searches songs, artists, albums, playlists, folders, genres and tags.
+- Case- and accent-insensitive.
+- With no active query, show personal tags as compact colored cards.
+- Filter results by content type.
+
+## Library
+
+- Header: title, search button, add button.
+- Horizontal filters: All, Playlists, Albums, Folders, Artists, Tags.
+- Square covers, names, secondary info and context menus.
+- Toggle list/grid, sorting, in-library search, direct access to collections.
+
+## Playlist and album screen
+
+- Moderate-size cover, name, secondary info, song count and total duration.
+- Blue play button, shuffle, options menu and add-songs button.
+- Song list with cover thumbnail, title, artist and context menu per song.
+- Manual order editing.
+- Subtle gradient derived from the cover colors.
+
+## Mini player
+
+Visible on all main screens while a song is selected. Contains a small cover, title, artist, favorite button, play/pause button and a thin progress indicator. Tapping opens the full player. The background may softly adapt to the current cover color.
+
+## Full player
+
+Clean, cover-centered screen with:
+
+- Minimize button and source playlist/album name.
+- Main cover, title, artist, favorite button.
+- Progress bar with elapsed time and duration.
+- Shuffle, previous, play/pause, next, repeat.
+- Queue access, output device selection, context menu.
+
+Blue is used for the main button and active states. Avoid anything that distracts from the cover and controls.
+
+## Create menu
+
+A compact modal sheet with: Import songs, Import folder, Create playlist, Create custom album, Create folder, Create tag.
+
+## Song context menu
+
+- Add to favorites
+- Add to playlist
+- Add to custom album
+- Edit tags
+- Edit metadata
+- Change cover
+- Play next
+- Add to queue
+- View file info
+- Remove from current collection
+- Delete from library
+
+Clearly distinguish removing a song from a collection from deleting its file. Ask for confirmation before permanently deleting an imported file.

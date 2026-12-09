@@ -1,0 +1,65 @@
+# Technologies and Architecture
+
+Built from scratch with native Apple technologies.
+
+| Technology | Role |
+|---|---|
+| Swift | Language |
+| SwiftUI | User interface |
+| SwiftData | Local database |
+| AVFoundation | Audio playback |
+| AVPlayer | Playback engine |
+| AVAudioSession | Audio session management |
+| MediaPlayer | External playback controls |
+| AVURLAsset | Metadata extraction |
+| PhotosUI | Image selection |
+| UniformTypeIdentifiers | File identification |
+| FileManager | Local file management |
+| CryptoKit | Duplicate file identification |
+| SF Symbols | Iconography |
+| Swift Concurrency | Asynchronous processing |
+| XCTest | Automated tests |
+
+- Minimum iOS 17 initially, adjustable as needed.
+- Modular MVVM architecture with clear separation between UI, models, services and playback logic.
+- External dependencies only when there is a justified technical need.
+- No servers, Firebase, tracking tools or external databases.
+- Prefer async/await over Combine.
+
+## Project structure
+
+```text
+MusicPlayer/
+├── App/
+├── Core/
+│   ├── Audio/
+│   ├── Storage/
+│   ├── Metadata/
+│   ├── Import/
+│   └── Utilities/
+├── Models/
+├── Services/
+├── Repositories/
+├── Features/
+│   ├── Home/
+│   ├── Search/
+│   ├── Library/
+│   ├── Tracks/
+│   ├── Albums/
+│   ├── Playlists/
+│   ├── Folders/
+│   ├── Favorites/
+│   ├── Tags/
+│   ├── Player/
+│   ├── Queue/
+│   └── Settings/
+├── DesignSystem/
+│   ├── Colors/
+│   ├── Typography/
+│   ├── Components/
+│   └── Spacing/
+├── Resources/
+└── Tests/
+```
+
+Each module must be modifiable without unnecessarily affecting the others.

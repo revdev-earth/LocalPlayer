@@ -1,0 +1,34 @@
+# Playback
+
+Playback is a top-priority feature. A single shared playback service is used by the whole app. Navigating between screens must never restart or needlessly interrupt the music.
+
+## Controls
+
+Play, pause, next, previous, seek forward/back, interactive progress bar, total duration, elapsed time, shuffle, repeat one, repeat queue, system volume, and output device selection through the supported iOS controls.
+
+## Background playback
+
+- Music continues when the iPhone is locked or another app is in use.
+- `AVAudioSession` configured with the `.playback` category.
+- Background Modes: Audio, AirPlay and Picture in Picture.
+- `MPNowPlayingInfoCenter` for current song information.
+- `MPRemoteCommandCenter` for external controls.
+
+## Compatibility
+
+Lock screen, Control Center, AirPods, Bluetooth headphones, wired headphones, Bluetooth speakers, AirPlay, iPhone silent mode.
+
+Handle calls, audio interruptions, headphone disconnection and output route changes. Pause when headphones are disconnected so audio does not unexpectedly continue on the speaker.
+
+## Queue
+
+- Independent from the original playlist or album.
+- View upcoming songs; play next; add to end; remove; reorder with drag and drop.
+- Changing the queue never changes the original playlist's content or order.
+- Shuffle keeps a coherent sequence and avoids unexpected repeats.
+
+## Session persistence
+
+Save locally the last session: last song, position, queue, play order, shuffle mode, repeat mode and playback context.
+
+On relaunch, restore the previous session without automatically starting playback.

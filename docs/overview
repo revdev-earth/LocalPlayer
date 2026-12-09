@@ -1,0 +1,19 @@
+# Project Overview
+
+A native iPhone app to import, organize, classify and play locally stored music.
+
+- Visual experience inspired by Spotify, with its own identity: compact interface, blue as the main color.
+- A fully configurable personal music library.
+- Works without an internet connection.
+
+## Out of scope
+
+- Ads or donation requests.
+- Subscriptions or Premium features.
+- Podcasts or audiobooks.
+- User accounts.
+- Commercial recommendations.
+
+## Priority
+
+A stable, fast, good-looking, compact, fully local and personalized app for listening to and organizing music.
