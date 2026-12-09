@@ -4,7 +4,7 @@ The library is the organizational center of the app.
 
 ## Categories
 
-All songs, Favorites, Playlists, Albums, Artists, Folders, Tags, Recently added.
+All songs, Favorites, Playlists, Albums, Artists, Tags, Local (linked folders), Recently added. Filters, in order: All, Local, Playlists, Albums, Artists, Tags. Virtual folders are shown inside Playlists (and All).
 
 - Toggle between list and grid where applicable.
 - Sort options: alphabetical, import date, recently played, artist, album, duration, manual order.
@@ -54,6 +54,19 @@ Library
     ├── Relax
     └── Instrumental
 ```
+
+## Local
+
+Every linked folder (see `importing`) as a tree that opens in place, without changing screen.
+
+- Tap a folder to show its sub-folders and, below them, its songs; tap a sub-folder to go one level deeper.
+- A linked folder appears even when no songs were found, which helps diagnosing.
+- Long press a linked folder: Sync now, Stop linking folder.
+- Songs inside a folder have a custom order (`folderPosition`): alphabetical until the user moves one, new songs go last.
+
+## Custom order
+
+Playlists, custom albums, favorites, All songs and each local folder open in "Custom" order by default; songs are added at the end and every position the user changes is remembered. On iOS 27 a song is moved by long-pressing the row and dragging it (system reorder, no handle). On earlier systems a drag handle (☰) is shown while the order is custom. Other sort orders disable moving.
 
 ## Tags
 

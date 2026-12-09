@@ -7,7 +7,7 @@ Files are browsed through the native iOS picker (`fileImporter` or `UIDocumentPi
 - Browse files and folders.
 - Access files on the iPhone, iCloud Drive and other Files providers.
 - Select one or several songs.
-- Import whole folders, including subfolders.
+- Link whole folders, including subfolders (see "Linked folders").
 - Search files from the native picker.
 - Show import progress.
 - Cancel an import.
@@ -24,8 +24,23 @@ Validate each file with the audio engine before adding it to the library.
 
 ## Storage
 
-- Copy imported files into the app's private storage so they are available offline.
-- Keep the original files untouched.
+Two ways to bring songs in:
+
+- **Single songs** are copied into the app's private storage so they are available offline. The original is untouched, identical files are detected by SHA-256 hash.
+- **Folders** are *linked*, not copied (see below). They use no extra space.
+
 - Never create multiple copies of a song when it is added to different albums or playlists.
-- Use unique identifiers and hashes to detect identical files.
-- Store relative paths in the database so the app container location can change safely.
+- Store relative paths in the database so the app container location can change safely. For linked songs the path is relative to the linked folder.
+
+## Linked folders
+
+Picking a folder (menu "Link music folder", empty library, Settings) links it:
+
+- The app keeps a persistent security-scoped bookmark (`LinkedFolder`) and plays/reads the songs from where they live. Only covers are extracted into private storage.
+- The folder stays open (`LinkedFolderAccess`) for the whole life of the app, also in the background and when a session is restored.
+- **Sync:** at launch, when the app becomes active, and with "Sync now", every linked folder is rescanned silently. New files are added; songs whose file disappeared are removed from the library. An empty listing never removes anything (the folder may just be unreadable).
+- Files are read under file coordination so providers (iCloud, sync apps) materialize them first.
+- Deleting a linked song only removes it from the library and remembers the path (`excludedPaths`) so sync does not bring it back. Original files are never deleted. Re-linking the folder lifts the exclusions.
+- Moving or renaming a file inside the folder counts as a new song (the old one is removed), so its playlists, tags and favorite status are lost.
+- If the folder is unavailable (permission revoked, disconnected) its songs are skipped but stay in the library; Settings shows "Not available".
+- Settings → Music folders lists linked folders, links new ones, syncs, and unlinks (removes their songs, never the files). Settings → "Remove all imported songs" clears everything imported (copied files are deleted, linked folders forgotten; playlists stay empty).

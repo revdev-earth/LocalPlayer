@@ -7,11 +7,15 @@ struct TrackMenuContext {
     var removeTitle: LocalizedStringKey = "Remove from this collection"
 }
 
-/// Drag-to-reorder support of a row: the handle starts a drag on long press and
-/// the row accepts a dragged song, which is moved to this row's position.
+/// Drag-to-reorder support of a row. With `onDrop` the handle starts a drag on long press and
+/// the row accepts a dragged song (manual drag and drop, iOS 26 and earlier). Without it the
+/// container reorders natively (iOS 27): no handle, the whole row is dragged.
 struct TrackReorder {
     /// Called with the id of the dragged song when it is dropped on this row.
-    var onDrop: (UUID) -> Void
+    var onDrop: ((UUID) -> Void)?
+
+    /// Reordering is handled by the enclosing container; the row shows no handle.
+    static let native = TrackReorder(onDrop: nil)
 }
 
 /// Song row with the context menu and the "now playing" indicator.
@@ -37,7 +41,7 @@ struct TrackListRow: View {
             isPlaying: isCurrent && player.isPlaying
         ) {
             HStack(spacing: 0) {
-                if reorder != nil { dragHandle }
+                if reorder?.onDrop != nil { dragHandle }
                 TrackMenuButton(track: track, context: menuContext)
             }
         }
@@ -78,10 +82,10 @@ private struct ReorderDrop: ViewModifier {
     @Binding var isTargeted: Bool
 
     func body(content: Content) -> some View {
-        if let reorder {
+        if let onDrop = reorder?.onDrop {
             content.dropDestination(for: String.self) { items, _ in
                 guard let id = items.first.flatMap(UUID.init(uuidString:)) else { return false }
-                reorder.onDrop(id)
+                onDrop(id)
                 return true
             } isTargeted: { isTargeted = $0 }
         } else {

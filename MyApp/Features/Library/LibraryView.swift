@@ -11,6 +11,7 @@ struct LibraryView: View {
     @State private var searchText = ""
     @State private var isNamingPlaylist = false
     @State private var newPlaylistName = ""
+    @State private var folderToUnlink: String?
 
     // Remembered between launches.
     @AppStorage("library.viewMode") private var viewModeRaw = LibraryViewMode.list.rawValue
@@ -66,6 +67,14 @@ struct LibraryView: View {
             TextField("Name", text: $newPlaylistName)
             Button("Cancel", role: .cancel) {}
             Button("Create", action: createPlaylist)
+        }
+        .alert("Stop linking this folder?", isPresented: Binding(get: { folderToUnlink != nil }, set: { if !$0 { folderToUnlink = nil } })) {
+            Button("Stop linking", role: .destructive) {
+                if let name = folderToUnlink { services.library.removeLinkedFolder(named: name) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Its songs leave the library. The files in the folder are not touched.")
         }
         .task(id: services.revision.value) { load() }
         .onChange(of: filter) { _, _ in load() }
@@ -191,6 +200,13 @@ struct LibraryView: View {
         let list = visibleItems
         if list.isEmpty {
             emptyState
+        } else if filter == .local {
+            // Linked folders open in place as a tree, whatever the list/grid setting is.
+            LocalTreeView(roots: list.compactMap { item in
+                if case .sourceFolder(let summary) = item { summary } else { nil }
+            }) { summary in
+                menu(for: .sourceFolder(summary))
+            }
         } else if viewMode == .grid {
             ArtworkGrid {
                 ForEach(list) { item in
@@ -240,23 +256,24 @@ struct LibraryView: View {
                 EmptyStateView(systemImage: "square.stack", title: "No albums yet",
                                message: "Albums from your songs' metadata and your custom albums appear here.",
                                actionTitle: "Create custom album", action: { ui.present(.newAlbum(trackIDs: [])) })
-            case .folders:
-                EmptyStateView(systemImage: "folder", title: "No folders yet",
-                               actionTitle: "Create folder", action: { ui.present(.newFolder(parentID: nil)) })
+            case .local:
+                EmptyStateView(systemImage: "folder.badge.plus", title: "No linked folders yet",
+                               message: "Show the app where your songs are: link your music folder to see its folders and divisions here.",
+                               actionTitle: "Link music folder", action: { ui.importMode = .folder })
             case .tags:
                 EmptyStateView(systemImage: "tag", title: "No tags yet",
                                actionTitle: "Create tag", action: { ui.present(.newTag) })
             case .artists, .all:
                 EmptyStateView(systemImage: "music.note", title: "Your library is empty",
-                               message: "Import songs from Files to get started.",
-                               actionTitle: "Import songs", action: { ui.importMode = .songs })
+                               message: "Show the app where your songs are: link your music folder to get started.",
+                               actionTitle: "Link music folder", action: { ui.importMode = .folder })
             }
         }
     }
 
     private func hasMenu(_ item: LibraryItem) -> Bool {
         switch item {
-        case .playlist, .customAlbum, .folder, .tag: true
+        case .playlist, .customAlbum, .folder, .tag, .sourceFolder: true
         default: false
         }
     }
@@ -268,6 +285,13 @@ struct LibraryView: View {
         case .customAlbum(let album, _, _): AlbumMenuItems(album: album)
         case .folder(let folder, _): FolderMenuItems(folder: folder)
         case .tag(let tag, _): TagMenuItems(tag: tag)
+        case .sourceFolder(let summary):
+            Button { services.importer.syncLinkedFolders() } label: {
+                Label("Sync now", systemImage: "arrow.triangle.2.circlepath")
+            }
+            Button(role: .destructive) { folderToUnlink = summary.path } label: {
+                Label("Stop linking folder", systemImage: "minus.circle")
+            }
         default: EmptyView()
         }
     }
@@ -316,9 +340,10 @@ struct LibraryView: View {
             }
             result += playlistItems() + albumItems() + folderItems() + artistItems()
         case .playlists:
-            result = [.favorites(count: services.favorites.count())] + playlistItems()
+            // Virtual folders only group playlists and albums, so they live here with them.
+            result = [.favorites(count: services.favorites.count())] + playlistItems() + folderItems()
         case .albums: result = albumItems()
-        case .folders: result = folderItems()
+        case .local: result = services.library.linkedRoots().map { .sourceFolder($0) }
         case .artists: result = artistItems()
         case .tags: result = tagItems()
         }

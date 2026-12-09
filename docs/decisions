@@ -10,6 +10,8 @@
 - **Single services container.** `AppServices` creates one player, one importer and one instance of every service.
 - **Language.** The app overrides the SwiftUI locale (`AppLanguage`), so switching language is instant. Text built outside views uses `L10n` (language bundle).
 - **Sheets.** `AppSheetHost` presents sheets from the root, or from the full player while it is open.
+- **Linked folders instead of copies.** Folders are linked with security-scoped bookmarks and synced on launch/activation; single songs are still copied. Chosen to save space and stay in sync with folders shared with other devices.
+- **System reorder on iOS 27** (`reorderable` / `reorderContainer`), with the manual drag handle as a fallback for iOS 17–26. Row styling is re-applied outside the reorderable container.
 - **Docs** are excluded from the app bundle with `EXCLUDED_SOURCE_FILE_NAMES = */docs/*`.
 
 ## Status
@@ -17,4 +19,6 @@
 - Foundations, import, metadata, playback (queue, shuffle, repeat, session restore, lock screen / remote commands, interruptions, route changes), organization (favorites, playlists, albums, folders, tags, search) and the main screens are implemented.
 - Verified in the iPhone 17 simulator: build, folder import (duplicate and incompatible detection), playback, mini player, full player, library.
 - Still to verify on a real iPhone: lock-screen playback, AirPods controls, interruptions, large libraries, mass imports.
-- Reference mockups: `design-reference.png`. Pending visual polish: import landing screen with supported-format chips, tag icons in the tag list, expandable folder tree, "Add songs" in the queue.
+- Reference mockups: `design-reference.png`. Pending visual polish: import landing screen with supported-format chips, tag icons in the tag list, "Add songs" in the queue.
+- Still to verify on a real iPhone: linked-folder sync with the user's provider, reading files that are not materialized, the iOS 27 reorder in every list.
+- Known gaps: linked songs moved/renamed lose their playlists; already-copied songs are not converted to linked; old unused screen `LocalFolderView` is kept.

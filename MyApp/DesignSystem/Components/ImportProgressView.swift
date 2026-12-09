@@ -38,11 +38,18 @@ struct ImportProgressView: View {
                 .appFont(.time)
                 .foregroundStyle(AppColors.textTertiary)
 
+            if session.isFinished && session.total == 0 && !session.wasCancelled {
+                Label("No audio files were found. Pick the folder that contains your songs (subfolders are included).",
+                      systemImage: "questionmark.folder")
+                    .appFont(.secondary)
+                    .foregroundStyle(AppColors.textSecondary)
+            }
+
             VStack(alignment: .leading, spacing: 4) {
                 summaryLine("Imported: \(session.imported)", systemImage: "checkmark.circle.fill", show: true)
                 summaryLine("Duplicates skipped: \(session.duplicates)", systemImage: "square.on.square", show: session.duplicates > 0)
                 summaryLine("Incompatible files: \(session.incompatible)", systemImage: "exclamationmark.triangle.fill", show: session.incompatible > 0)
-                summaryLine("Failed: \(session.failed)", systemImage: "xmark.octagon.fill", show: session.failed > 0)
+                summaryLine("Could not be read: \(session.failed)", systemImage: "xmark.octagon.fill", show: session.failed > 0)
             }
         }
         .padding(AppSpacing.large)

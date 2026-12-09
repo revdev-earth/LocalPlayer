@@ -36,8 +36,8 @@ struct HomeView: View {
                     if isLoaded && !hasSongs {
                         EmptyStateView(
                             systemImage: "music.note.house", title: "Your music lives here",
-                            message: "Import songs from Files to build your library. Everything stays on this device.",
-                            actionTitle: "Import songs", action: { ui.importMode = .songs }
+                            message: "Show the app where your songs are: link your music folder and it stays in sync. Everything stays on this device.",
+                            actionTitle: "Link music folder", action: { ui.importMode = .folder }
                         )
                     } else {
                         quickAccess

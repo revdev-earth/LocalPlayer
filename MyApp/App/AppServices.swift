@@ -65,13 +65,19 @@ final class AppServices {
 
         // Cross-service wiring.
         importer.onLibraryChanged = { revision.bump() }
+        importer.onLinkedFilesMissing = { [weak library] tracks in library?.delete(tracks, rememberRemoval: false) }
         player.onLibraryChanged = { revision.bump() }
         library.onTrackDeleted = { [weak player] id in player?.trackWasDeleted(id) }
         playlists.onWillDelete = { [weak folders] id in folders?.removeReferences(toItemID: id) }
         albums.onWillDelete = { [weak folders] id in folders?.removeReferences(toItemID: id) }
 
         remoteCommands.configure(player: player)
+        // Linked folders must be open before the player restores a song that lives in one.
+        for folder in (try? context.fetch(FetchDescriptor<LinkedFolder>())) ?? [] {
+            _ = LinkedFolderAccess.shared.open(id: folder.id, bookmark: folder.bookmarkData)
+        }
         player.restoreSession()
+        importer.syncLinkedFolders()
     }
 
     /// Container for SwiftUI previews and tests: in-memory, no files.

@@ -48,7 +48,11 @@ struct RootView: View {
         .importFlow()
         .appScreenBackground()
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { services.player.persistState() }
+            if phase == .active {
+                services.importer.syncLinkedFolders()
+            } else {
+                services.player.persistState()
+            }
         }
     }
 }

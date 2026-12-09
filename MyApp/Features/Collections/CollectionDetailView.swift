@@ -38,8 +38,8 @@ struct CollectionDetailView: View {
 
     private var supportsManual: Bool { route.supportsManualOrder || route.supportsLibraryOrder }
 
-    /// Drag handles appear in a custom-ordered library (outside selection mode).
-    private var showsDragHandles: Bool { route.supportsLibraryOrder && sort == .manual && !isEditing }
+    /// Drag handles are always visible while the order is custom (outside selection mode).
+    private var showsDragHandles: Bool { supportsManual && sort == .manual && !isEditing }
 
     private var isEditing: Bool { editMode.isEditing }
     private var canReorder: Bool { route.supportsManualOrder && sort == .manual && isEditing }
@@ -82,6 +82,7 @@ struct CollectionDetailView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(alignment: .top) { gradientBackground }
+        .modifier(SystemReorder(onMove: applyReorder))
     }
 
     private var gradientBackground: some View {
@@ -115,18 +116,52 @@ struct CollectionDetailView: View {
         canReorder ? { source, destination in move(from: source, to: destination) } : nil
     }
 
+    @ViewBuilder
     private var trackRows: some View {
-        ForEach(displayed, id: \.id) { track in
-            row(for: track)
+        if #available(iOS 27, *), showsDragHandles {
+            // System reorder: long-press a row and drag it; the container reports where it landed.
+            ForEach(displayed, id: \.id) { track in
+                row(for: track, reorder: .native)
+            }
+            .reorderable()
+            // The reorderable container does not pass the row styling on, so it is repeated here.
+            .listRowInsets(EdgeInsets(top: 0, leading: AppSpacing.margin, bottom: 0, trailing: 0))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+        } else {
+            ForEach(displayed, id: \.id) { track in
+                row(for: track)
+            }
+            .onMove(perform: moveHandler)
         }
-        .onMove(perform: moveHandler)
     }
 
-    private func row(for track: Track) -> some View {
+    /// Applies a drop reported by the system reorder: the dragged songs go before `target` (or last).
+    private func applyReorder(_ ids: [UUID], before target: UUID?) {
+        guard let first = ids.first, first != target,
+              let from = displayed.firstIndex(where: { $0.id == first }) else { return }
+        let to = target.flatMap { id in displayed.firstIndex(where: { $0.id == id }) } ?? displayed.count
+        withAnimation(AppTheme.animation) {
+            if route.supportsLibraryOrder {
+                displayed.move(fromOffsets: IndexSet(integer: from), toOffset: to)
+                services.library.setCustomOrder(displayed.map(\.id))
+            } else {
+                move(from: IndexSet(integer: from), to: to)
+            }
+        }
+    }
+
+    private func row(for track: Track, reorder native: TrackReorder? = nil) -> some View {
         let onPlay: (() -> Void)? = isEditing ? nil : { start(at: track, shuffle: false) }
-        let reorder: TrackReorder? = showsDragHandles
-            ? TrackReorder { draggedID in moveInLibrary(draggedID, onto: track.id) }
-            : nil
+        let reorder: TrackReorder? = native ?? (showsDragHandles
+            ? TrackReorder { draggedID in
+                if route.supportsLibraryOrder {
+                    moveInLibrary(draggedID, onto: track.id)
+                } else {
+                    moveInCollection(draggedID, onto: track.id)
+                }
+            }
+            : nil)
         return TrackListRow(track: track, menuContext: menuContext(for: track), onPlay: onPlay, reorder: reorder)
             .tag(track.id)
             .listRowInsets(EdgeInsets(top: 0, leading: AppSpacing.margin, bottom: 0, trailing: 0))
@@ -341,6 +376,16 @@ struct CollectionDetailView: View {
         }
     }
 
+    /// Same as `moveInLibrary` for playlists, albums and favorites, whose order is stored per collection.
+    private func moveInCollection(_ draggedID: UUID, onto targetID: UUID) {
+        guard draggedID != targetID,
+              let from = displayed.firstIndex(where: { $0.id == draggedID }),
+              let to = displayed.firstIndex(where: { $0.id == targetID }) else { return }
+        withAnimation(AppTheme.animation) {
+            move(from: IndexSet(integer: from), to: to > from ? to + 1 : to)
+        }
+    }
+
     /// Puts the dragged song at the position of the row it was dropped on, and saves the new order.
     private func moveInLibrary(_ draggedID: UUID, onto targetID: UUID) {
         guard draggedID != targetID,
@@ -452,13 +497,37 @@ struct CollectionDetailView: View {
             guard !tracks.isEmpty else { return nil }
             return CollectionContent(title: name, kindLabel: "Genre",
                                      artwork: ArtworkResolver.collage(of: tracks), symbol: "guitars", tracks: tracks)
+        case .sourceFolder(let path):
+            let tracks = services.library.tracks(inSourceFolder: path)
+            guard !tracks.isEmpty else { return nil }
+            return CollectionContent(title: path.split(separator: "/").last.map(String.init) ?? path,
+                                     kindLabel: "Imported folder",
+                                     artwork: ArtworkResolver.collage(of: tracks), symbol: "folder", tracks: tracks)
         case .tag(let id):
             guard let tag = services.tags.tag(id: id) else { return nil }
             let tracks = services.tags.tracks(withTagIDs: [id], matchAll: false)
             return CollectionContent(title: tag.name, kindLabel: "Tag",
                                      artwork: ArtworkResolver.collage(of: tracks), symbol: "tag", tracks: tracks)
-        case .folder, .tags, .tagFilter:
+        case .folder, .localFolder, .tags, .tagFilter:
             return nil
+        }
+    }
+}
+
+/// Connects the iOS 27 system reorder to the screen; older systems keep the manual drag handles.
+private struct SystemReorder: ViewModifier {
+    let onMove: ([UUID], UUID?) -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 27, *) {
+            content.reorderContainer(for: Track.self, itemID: \.id) { difference in
+                switch difference.destination.position {
+                case .before(let id): onMove(difference.sources, id)
+                case .end: onMove(difference.sources, nil)
+                }
+            }
+        } else {
+            content
         }
     }
 }

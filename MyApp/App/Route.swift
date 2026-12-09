@@ -14,6 +14,10 @@ nonisolated enum Route: Hashable {
     case genre(String)
     case tag(UUID)
     case folder(UUID)
+    /// Physical folder songs were imported from.
+    case sourceFolder(String)
+    /// Browser of a linked folder: its sub-folders and songs.
+    case localFolder(String)
     case tags
     case tagFilter
 
@@ -30,6 +34,8 @@ nonisolated enum Route: Hashable {
         case .genre(let name): "genre-\(name)"
         case .tag(let id): "tag-\(id)"
         case .folder(let id): "folder-\(id)"
+        case .sourceFolder(let path): "sourceFolder-\(path)"
+        case .localFolder(let path): "localFolder-\(path)"
         case .tags: "tags"
         case .tagFilter: "tagFilter"
         }
@@ -50,9 +56,9 @@ nonisolated enum Route: Hashable {
         switch self {
         case .favorites, .playlist, .album: .manual
         case .originalAlbum: .album
-        case .allSongs, .artist, .genre, .tag: .alphabetical
+        case .allSongs, .artist, .genre, .tag, .sourceFolder: .alphabetical
         case .recentlyAdded: .dateAdded
-        case .folder, .tags, .tagFilter: .alphabetical
+        case .folder, .localFolder, .tags, .tagFilter: .alphabetical
         }
     }
 }
@@ -63,6 +69,7 @@ struct RouteView: View {
     var body: some View {
         switch route {
         case .folder(let id): FolderDetailView(folderID: id)
+        case .localFolder(let path): LocalFolderView(path: path)
         case .tags: TagsListView()
         case .tagFilter: TagFilterView()
         default: CollectionDetailView(route: route)

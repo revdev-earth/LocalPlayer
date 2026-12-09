@@ -3,7 +3,11 @@
 SwiftData stores the music organization. Implement proper relationships, delete rules and referential integrity. Use explicit positions to preserve manual ordering.
 
 ## Track
-`id, title, artist, albumArtist, originalAlbum, genre, year, trackNumber, discNumber, duration, relativeFilePath, fileHash, fileFormat, fileSize, originalArtworkPath, customArtworkPath, originalMetadata, dateAdded, lastPlayedAt, playCount, isFavorite, favoritePosition`
+`id, title, artist, albumArtist, originalAlbum, genre, year, trackNumber, discNumber, duration, relativeFilePath, fileHash, fileFormat, fileSize, originalArtworkPath, customArtworkPath, originalMetadata, dateAdded, lastPlayedAt, playCount, isFavorite, favoritePosition, libraryPosition, sourceFolder, linkedFolderID, folderPosition`
+
+- `sourceFolder`: physical folder it was imported from, e.g. `Music/Bachata` (empty for single songs).
+- `linkedFolderID`: set when played from a linked folder; `relativeFilePath` is then relative to that folder.
+- `libraryPosition` / `folderPosition`: custom order in "All songs" / inside its source folder (1-based, 0 = never placed).
 
 ## Album (custom)
 `id, name, description, artworkPath, createdAt, updatedAt`
@@ -13,6 +17,10 @@ SwiftData stores the music organization. Implement proper relationships, delete 
 
 ## Folder (virtual)
 `id, name, parentFolderID, createdAt, position`
+
+## LinkedFolder
+A folder of Files that is linked instead of copied.
+`id, name, bookmarkData, createdAt, excludedPaths`
 
 ## Tag
 `id, name, color, createdAt`

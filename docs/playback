@@ -25,6 +25,8 @@ Handle calls, audio interruptions, headphone disconnection and output route chan
 - Independent from the original playlist or album.
 - View upcoming songs; play next; add to end; remove; reorder with drag and drop.
 - Changing the queue never changes the original playlist's content or order.
+- Tapping an upcoming song plays it and the songs that were skipped follow it, in their order, before the rest (nothing is lost). Songs already played stay available through "previous".
+- Same row style as the other song lists (no separators); the queue always shows its delete and move controls.
 - Shuffle keeps a coherent sequence and avoids unexpected repeats.
 
 ## Session persistence

@@ -4,6 +4,11 @@ import SwiftUI
 struct QueueView: View {
     @Environment(AppServices.self) private var services
 
+    /// Same row spacing as the other song lists.
+    private var rowInsets: EdgeInsets {
+        EdgeInsets(top: 0, leading: AppSpacing.margin, bottom: 0, trailing: AppSpacing.margin)
+    }
+
     var body: some View {
         let player = services.player
         let upNext = player.upNextTracks
@@ -16,6 +21,8 @@ struct QueueView: View {
                             artwork: current.artworkSource, isCurrent: true, isPlaying: player.isPlaying
                         ) { EmptyView() }
                         .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(rowInsets)
                     } header: {
                         Text("Now playing")
                     }
@@ -27,6 +34,7 @@ struct QueueView: View {
                             .appFont(.secondary)
                             .foregroundStyle(AppColors.textSecondary)
                             .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                     }
                     ForEach(Array(upNext.enumerated()), id: \.offset) { offset, track in
                         TrackRow(title: track.title, subtitle: track.artist.artistDisplay, artwork: track.artworkSource) {
@@ -35,6 +43,8 @@ struct QueueView: View {
                         .contentShape(Rectangle())
                         .onTapGesture { player.playUpNext(at: offset) }
                         .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(rowInsets)
                     }
                     .onMove { source, destination in
                         player.moveUpNext(from: source, to: destination)
@@ -50,6 +60,7 @@ struct QueueView: View {
                                 .frame(maxWidth: .infinity, minHeight: AppSize.minTouch)
                         }
                         .listRowBackground(AppColors.card)
+                        .listRowSeparator(.hidden)
                     }
                 } header: {
                     if !player.source.name.isEmpty {
@@ -60,6 +71,7 @@ struct QueueView: View {
                 }
             }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
             // Always show the drag handles and delete buttons.
             .environment(\.editMode, .constant(.active))
         }

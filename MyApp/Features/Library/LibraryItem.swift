@@ -8,6 +8,7 @@ enum LibraryItem: Identifiable {
     case customAlbum(Album, artwork: ArtworkSource, count: Int)
     case originalAlbum(AlbumSummary)
     case folder(Folder, itemCount: Int)
+    case sourceFolder(SourceFolderSummary)
     case artist(ArtistSummary)
     case tag(Tag, count: Int)
     case tagFilter
@@ -20,6 +21,7 @@ enum LibraryItem: Identifiable {
         case .customAlbum(let album, _, _): "album-\(album.id)"
         case .originalAlbum(let summary): "original-\(summary.id)"
         case .folder(let folder, _): "folder-\(folder.id)"
+        case .sourceFolder(let summary): "source-\(summary.id)"
         case .artist(let summary): "artist-\(summary.id)"
         case .tag(let tag, _): "tag-\(tag.id)"
         case .tagFilter: "tagFilter"
@@ -42,6 +44,7 @@ enum LibraryItem: Identifiable {
         case .customAlbum(let album, _, _): .album(album.id)
         case .originalAlbum(let summary): .originalAlbum(name: summary.name, artist: summary.artist)
         case .folder(let folder, _): .folder(folder.id)
+        case .sourceFolder(let summary): .localFolder(summary.path)
         case .artist(let summary): .artist(summary.name)
         case .tag(let tag, _): .tag(tag.id)
         case .tagFilter: .tagFilter
@@ -56,6 +59,7 @@ enum LibraryItem: Identifiable {
         case .customAlbum(let album, _, _): album.name
         case .originalAlbum(let summary): summary.name
         case .folder(let folder, _): folder.name
+        case .sourceFolder(let summary): summary.name
         case .artist(let summary): summary.name.artistDisplay
         case .tag(let tag, _): tag.name
         case .tagFilter: L10n.string("Combine tags")
@@ -70,6 +74,10 @@ enum LibraryItem: Identifiable {
         case .customAlbum(_, _, let count): Text("Custom album · \(count) songs")
         case .originalAlbum(let summary): Text("Album · \(summary.artist.artistDisplay)")
         case .folder(_, let count): Text("Folder · \(count) items")
+        case .sourceFolder(let summary):
+            summary.parentPath.isEmpty
+                ? Text("Linked folder · \(summary.trackCount) songs")
+                : Text("\(summary.parentPath) · \(summary.trackCount) songs")
         case .artist(let summary): Text("Artist · \(summary.trackCount) songs")
         case .tag(_, let count): Text("Tag · \(count) songs")
         case .tagFilter: Text("Find songs with several tags")
@@ -80,6 +88,7 @@ enum LibraryItem: Identifiable {
         switch self {
         case .playlist(_, let artwork, _), .customAlbum(_, let artwork, _): artwork
         case .originalAlbum(let summary): summary.artwork
+        case .sourceFolder(let summary): summary.artwork
         case .artist(let summary): summary.artwork
         default: .empty
         }
@@ -92,6 +101,7 @@ enum LibraryItem: Identifiable {
         case .playlist: "music.note.list"
         case .customAlbum, .originalAlbum: "square.stack"
         case .folder: "folder.fill"
+        case .sourceFolder: "folder"
         case .artist: "music.mic"
         case .tag: "tag.fill"
         case .tagFilter: "line.3.horizontal.decrease.circle"
@@ -121,7 +131,7 @@ enum LibraryItem: Identifiable {
 }
 
 enum LibraryFilter: String, CaseIterable, Identifiable {
-    case all, playlists, albums, folders, artists, tags
+    case all, local, playlists, albums, artists, tags
 
     var id: String { rawValue }
 
@@ -130,7 +140,7 @@ enum LibraryFilter: String, CaseIterable, Identifiable {
         case .all: "All"
         case .playlists: "Playlists"
         case .albums: "Albums"
-        case .folders: "Folders"
+        case .local: "Local"
         case .artists: "Artists"
         case .tags: "Tags"
         }

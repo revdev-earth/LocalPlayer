@@ -38,7 +38,7 @@ Compact cards and cover grids, vertical scrolling and horizontal carousels. Avoi
 ## Library
 
 - Header: title, search button, add button.
-- Horizontal filters: All, Playlists, Albums, Folders, Artists, Tags.
+- Horizontal filters: All, Local, Playlists, Albums, Artists, Tags (virtual folders live under Playlists; Local shows linked folders as an expandable tree).
 - Square covers, names, secondary info and context menus.
 - Toggle list/grid, sorting, in-library search, direct access to collections.
 
@@ -68,7 +68,7 @@ Blue is used for the main button and active states. Avoid anything that distract
 
 ## Create menu
 
-A compact modal sheet with: Import songs, Import folder, Create playlist, Create custom album, Create folder, Create tag.
+A compact modal sheet with: Import songs, Link music folder, Create playlist, Create custom album, Create folder, Create tag.
 
 ## Song context menu
 

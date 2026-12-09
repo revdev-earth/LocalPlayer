@@ -11,6 +11,9 @@ final class FileImportService {
     private var task: Task<Void, Never>?
     /// Called whenever new tracks were saved so screens can refresh.
     var onLibraryChanged: @MainActor () -> Void = {}
+    /// Called with songs whose file disappeared from a linked folder.
+    var onLinkedFilesMissing: @MainActor ([Track]) -> Void = { _ in }
+    private var isSyncing = false
 
     init(context: ModelContext, storage: StorageService = .shared) {
         self.context = context
@@ -53,6 +56,10 @@ final class FileImportService {
             let scoped = root.startAccessingSecurityScopedResource()
             defer { if scoped { root.stopAccessingSecurityScopedResource() } }
 
+            // Folders are linked (played in place); single songs are copied.
+            let linked = Self.isDirectory(root) ? linkFolder(root) : nil
+            var knownLinked = linked.map { linkedPaths(of: $0.id) } ?? []
+
             let files = await ImportProcessor.collectFiles(root: root)
             session.total += files.count
 
@@ -60,10 +67,21 @@ final class FileImportService {
                 if Task.isCancelled { break rootLoop }
                 session.currentName = file.lastPathComponent
 
-                let outcome = await ImportProcessor.prepare(file: file, knownHashes: knownHashes, storage: storage)
+                let outcome: PrepareOutcome
+                if let linked {
+                    let relative = Self.relativePath(of: file, root: root)
+                    if knownLinked.contains(relative) {
+                        outcome = .duplicate(file.lastPathComponent)
+                    } else {
+                        outcome = await ImportProcessor.prepareLinked(file: file, relativePath: relative, folderID: linked.id, storage: storage)
+                        knownLinked.insert(relative)
+                    }
+                } else {
+                    outcome = await ImportProcessor.prepare(file: file, knownHashes: knownHashes, storage: storage)
+                }
                 switch outcome {
                 case .imported(let draft):
-                    insert(draft)
+                    insert(draft, sourceFolder: Self.sourceFolder(of: file, root: root), linkedFolderID: linked?.id)
                     knownHashes.insert(draft.fileHash)
                     session.imported += 1
                     pendingSaves += 1
@@ -90,6 +108,91 @@ final class FileImportService {
         task = nil
     }
 
+    // MARK: - Linked folders
+
+    private static func isDirectory(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+    }
+
+    /// Path of a file inside `root` ("Sub/song.mp3"), independent of symlinks like /private/var.
+    private static func relativePath(of file: URL, root: URL) -> String {
+        let rootParts = root.resolvingSymlinksInPath().pathComponents
+        let fileParts = file.resolvingSymlinksInPath().pathComponents
+        guard fileParts.starts(with: rootParts) else { return file.lastPathComponent }
+        return fileParts.dropFirst(rootParts.count).joined(separator: "/")
+    }
+
+    private func linkedPaths(of folderID: UUID) -> Set<String> {
+        let descriptor = FetchDescriptor<Track>(predicate: #Predicate { $0.linkedFolderID == folderID })
+        return Set(((try? context.fetch(descriptor)) ?? []).map(\.relativeFilePath))
+    }
+
+    /// Finds the linked folder for a picked folder, or creates it. Picking it again lifts earlier removals.
+    private func linkFolder(_ root: URL) -> LinkedFolder? {
+        let target = root.resolvingSymlinksInPath().path
+        let existing = (try? context.fetch(FetchDescriptor<LinkedFolder>())) ?? []
+        if let match = existing.first(where: { LinkedFolderAccess.shared.rootURL(for: $0.id)?.resolvingSymlinksInPath().path == target }) {
+            match.excludedPaths = []
+            return match
+        }
+        guard let bookmark = try? root.bookmarkData() else { return nil }
+        let folder = LinkedFolder(name: root.lastPathComponent, bookmarkData: bookmark)
+        context.insert(folder)
+        LinkedFolderAccess.shared.register(id: folder.id, url: root)
+        return folder
+    }
+
+    /// Reopens every linked folder, adds songs that appeared and drops songs whose file is gone.
+    /// Runs silently (no progress card) at launch and whenever the app becomes active.
+    func syncLinkedFolders() {
+        guard !session.isRunning, !isSyncing else { return }
+        isSyncing = true
+        Task { [weak self] in
+            await self?.runSync()
+            self?.isSyncing = false
+        }
+    }
+
+    private func runSync() async {
+        storage.ensureDirectories()
+        var changed = false
+        for folder in (try? context.fetch(FetchDescriptor<LinkedFolder>())) ?? [] {
+            if session.isRunning { break }
+            guard let opened = LinkedFolderAccess.shared.open(id: folder.id, bookmark: folder.bookmarkData) else { continue }
+            if let refreshed = opened.refreshed { folder.bookmarkData = refreshed }
+            let root = opened.url
+            guard FileManager.default.fileExists(atPath: root.path) else { continue }
+
+            let files = await ImportProcessor.collectFiles(root: root)
+            let folderID = folder.id
+            let tracks = (try? context.fetch(FetchDescriptor<Track>(predicate: #Predicate { $0.linkedFolderID == folderID }))) ?? []
+            var known = Set(tracks.map(\.relativeFilePath))
+            let excluded = Set(folder.excludedPaths)
+            var present = Set<String>()
+
+            for file in files {
+                let relative = Self.relativePath(of: file, root: root)
+                present.insert(relative)
+                guard !known.contains(relative), !excluded.contains(relative) else { continue }
+                known.insert(relative)
+                if case .imported(let draft) = await ImportProcessor.prepareLinked(file: file, relativePath: relative, folderID: folderID, storage: storage) {
+                    insert(draft, sourceFolder: Self.sourceFolder(of: file, root: root), linkedFolderID: folderID)
+                    changed = true
+                }
+            }
+
+            // An empty listing more likely means the folder is unreadable right now than that it was emptied.
+            if !files.isEmpty {
+                let missing = tracks.filter { !present.contains($0.relativeFilePath) }
+                if !missing.isEmpty {
+                    onLinkedFilesMissing(missing)
+                    changed = true
+                }
+            }
+        }
+        if changed { saveAndNotify() } else { try? context.save() }
+    }
+
     private func existingHashes() -> Set<String> {
         var descriptor = FetchDescriptor<Track>()
         descriptor.propertiesToFetch = [\.fileHash]
@@ -97,7 +200,16 @@ final class FileImportService {
         return Set(tracks.map(\.fileHash))
     }
 
-    private func insert(_ draft: ImportedTrackDraft) {
+    /// "Root/Sub" for a file found inside a picked folder; empty when the song was picked on its own.
+    private static func sourceFolder(of file: URL, root: URL) -> String {
+        let rootParts = root.resolvingSymlinksInPath().pathComponents
+        let folderParts = file.resolvingSymlinksInPath().deletingLastPathComponent().pathComponents
+        guard folderParts.count >= rootParts.count, folderParts.starts(with: rootParts),
+              (try? root.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else { return "" }
+        return ([rootParts.last].compactMap { $0 } + folderParts.dropFirst(rootParts.count)).joined(separator: "/")
+    }
+
+    private func insert(_ draft: ImportedTrackDraft, sourceFolder: String, linkedFolderID: UUID? = nil) {
         let meta = draft.metadata
         let title = meta.title ?? draft.fallbackTitle
         let snapshot = TrackMetadataSnapshot(
@@ -130,6 +242,8 @@ final class FileImportService {
             originalArtworkPath: draft.artworkRelativePath,
             originalMetadata: try? JSONEncoder().encode(snapshot)
         )
+        track.sourceFolder = sourceFolder
+        track.linkedFolderID = linkedFolderID
         context.insert(track)
     }
 

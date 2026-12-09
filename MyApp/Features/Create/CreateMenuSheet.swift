@@ -16,7 +16,7 @@ struct CreateMenuSheet: View {
             row("Import songs", subtitle: "Pick audio files from Files", icon: "square.and.arrow.down") {
                 startImport(.songs)
             }
-            row("Import folder", subtitle: "Add every song inside a folder", icon: "folder.badge.plus") {
+            row("Link music folder", subtitle: "Play your songs where they are: no copies, always in sync", icon: "folder.badge.plus") {
                 startImport(.folder)
             }
             row("Create playlist", subtitle: "A list with your own order", icon: "music.note.list") {

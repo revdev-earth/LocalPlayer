@@ -25,6 +25,25 @@ nonisolated struct GenreSummary: Identifiable, Hashable, Sendable {
     var id: String { name }
 }
 
+/// A physical folder the user imported songs from (only songs directly inside it).
+nonisolated struct SourceFolderSummary: Identifiable, Hashable, Sendable {
+    /// Path such as "Music/Bachata".
+    let path: String
+    let trackCount: Int
+    let artwork: ArtworkSource
+    var id: String { path }
+    var name: String { path.split(separator: "/").last.map(String.init) ?? path }
+    /// Folder that contains this one inside the import ("Music"), empty for a picked root.
+    var parentPath: String { path.split(separator: "/").dropLast().joined(separator: "/") }
+}
+
+nonisolated struct LinkedFolderInfo: Identifiable, Sendable {
+    let id: UUID
+    let name: String
+    let trackCount: Int
+    let isAvailable: Bool
+}
+
 nonisolated struct LibraryCounts: Sendable {
     var tracks = 0
     var playlists = 0
@@ -51,6 +70,7 @@ final class LibraryService {
     private var artistIndex: [ArtistSummary] = []
     private var albumIndex: [AlbumSummary] = []
     private var genreIndex: [GenreSummary] = []
+    private var sourceFolderIndex: [SourceFolderSummary] = []
 
     init(context: ModelContext, tracks: TrackRepository, collections: CollectionTrackRepository,
          tags: TagService, history: HistoryService, artwork: ArtworkService,
@@ -111,18 +131,89 @@ final class LibraryService {
 
     // MARK: - Deleting
 
-    /// Permanently removes songs: audio file, covers, collection entries, tags and history.
-    func delete(_ list: [Track]) {
+    /// Removes songs: audio file (only when it was copied; linked files are never touched),
+    /// covers, collection entries, tags and history.
+    /// `rememberRemoval` keeps linked songs from coming back when their folder is synced again.
+    func delete(_ list: [Track], rememberRemoval: Bool = true) {
+        if rememberRemoval {
+            let linked = Dictionary(grouping: list.filter { $0.linkedFolderID != nil }, by: { $0.linkedFolderID! })
+            for folder in (try? context.fetch(FetchDescriptor<LinkedFolder>())) ?? [] {
+                guard let tracks = linked[folder.id] else { continue }
+                folder.excludedPaths += tracks.map(\.relativeFilePath)
+            }
+        }
         for track in list {
             let id = track.id
             onTrackDeleted(id)
             collections.deleteAll(forTrackID: id)
             tags.removeLinks(forTrackID: id)
             history.removeEntries(forTrackID: id)
-            storage.deleteFile(relativePath: track.relativeFilePath)
+            if !track.isLinked { storage.deleteFile(relativePath: track.relativeFilePath) }
             artwork.delete(path: track.originalArtworkPath)
             artwork.delete(path: track.customArtworkPath)
             context.delete(track)
+        }
+        save()
+    }
+
+    /// Removes every imported song and forgets every linked folder. Original files are never touched.
+    /// Playlists, albums, folders and tags stay (empty).
+    func removeAllImported() {
+        delete(tracks.all(), rememberRemoval: false)
+        for folder in (try? context.fetch(FetchDescriptor<LinkedFolder>())) ?? [] {
+            context.delete(folder)
+        }
+        save()
+    }
+
+    // MARK: - Linked folders
+
+    func linkedFolders() -> [LinkedFolderInfo] {
+        let folders = (try? context.fetch(FetchDescriptor<LinkedFolder>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
+        let counts = Dictionary(grouping: tracks.all().compactMap(\.linkedFolderID), by: { $0 }).mapValues(\.count)
+        return folders.map { folder in
+            let root = LinkedFolderAccess.shared.rootURL(for: folder.id)
+            return LinkedFolderInfo(id: folder.id, name: folder.name, trackCount: counts[folder.id] ?? 0,
+                                    isAvailable: root.map { FileManager.default.fileExists(atPath: $0.path) } ?? false)
+        }
+    }
+
+    /// One entry per linked folder (named like the folder), with every song inside it, subfolders included.
+    func linkedRoots() -> [SourceFolderSummary] {
+        rebuildIndexesIfNeeded()
+        let folders = (try? context.fetch(FetchDescriptor<LinkedFolder>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
+        return folders.map { folder in
+            let inside = sourceFolderIndex.filter { $0.path == folder.name || $0.path.hasPrefix(folder.name + "/") }
+            return SourceFolderSummary(path: folder.name, trackCount: inside.reduce(0) { $0 + $1.trackCount },
+                                       artwork: inside.first?.artwork ?? .empty)
+        }
+    }
+
+    /// Sub-folders one level below `path`, each counting the songs of everything under it.
+    func localChildren(of path: String) -> [SourceFolderSummary] {
+        rebuildIndexesIfNeeded()
+        let prefix = path + "/"
+        var grouped: [String: [SourceFolderSummary]] = [:]
+        for summary in sourceFolderIndex where summary.path.hasPrefix(prefix) {
+            guard let next = summary.path.dropFirst(prefix.count).split(separator: "/").first else { continue }
+            grouped[prefix + next, default: []].append(summary)
+        }
+        return grouped.map { key, list in
+            SourceFolderSummary(path: key, trackCount: list.reduce(0) { $0 + $1.trackCount }, artwork: list[0].artwork)
+        }
+        .sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+    }
+
+    func removeLinkedFolder(named name: String) {
+        guard let match = linkedFolders().first(where: { $0.name == name }) else { return }
+        removeLinkedFolder(id: match.id)
+    }
+
+    /// Stops linking a folder and removes its songs from the library. The files stay where they are.
+    func removeLinkedFolder(id: UUID) {
+        delete(tracks.all().filter { $0.linkedFolderID == id }, rememberRemoval: false)
+        for folder in (try? context.fetch(FetchDescriptor<LinkedFolder>())) ?? [] where folder.id == id {
+            context.delete(folder)
         }
         save()
     }
@@ -163,6 +254,12 @@ final class LibraryService {
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 
+        let byFolder = Dictionary(grouping: all.filter { !$0.sourceFolder.isEmpty }, by: \.sourceFolder)
+        sourceFolderIndex = byFolder.map { path, list in
+            SourceFolderSummary(path: path, trackCount: list.count, artwork: ArtworkResolver.collage(of: list))
+        }
+        .sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+
         indexRevision = revision.value
     }
 
@@ -180,6 +277,33 @@ final class LibraryService {
     func genres() -> [GenreSummary] {
         rebuildIndexesIfNeeded()
         return genreIndex
+    }
+
+    /// Physical folders songs were imported from.
+    func sourceFolders() -> [SourceFolderSummary] {
+        rebuildIndexesIfNeeded()
+        return sourceFolderIndex
+    }
+
+    func tracks(inSourceFolder path: String) -> [Track] {
+        tracks.all().filter { $0.sourceFolder == path }
+    }
+
+    /// Songs of a source folder in the user's custom order: placed songs by position, then the rest A–Z.
+    func orderedTracks(inSourceFolder path: String) -> [Track] {
+        let list = tracks(inSourceFolder: path)
+        let placed = list.filter { $0.folderPosition > 0 }.sorted { $0.folderPosition < $1.folderPosition }
+        let rest = TrackSorter.sort(list.filter { $0.folderPosition == 0 }, by: .alphabetical)
+        return placed + rest
+    }
+
+    /// Stores `ids` as the custom order of a source folder (1-based positions).
+    func setFolderOrder(_ ids: [UUID]) {
+        let byID = Dictionary(tracks.all().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for (index, id) in ids.enumerated() {
+            byID[id]?.folderPosition = index + 1
+        }
+        save()
     }
 
     func tracks(forArtist name: String) -> [Track] {

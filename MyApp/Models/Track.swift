@@ -15,7 +15,8 @@ final class Track {
     var trackNumber: Int?
     var discNumber: Int?
     var duration: Double
-    /// Path relative to the library base directory (the container path can change between launches).
+    /// Path relative to the library base directory (the container path can change between launches),
+    /// or relative to the linked folder when `linkedFolderID` is set.
     var relativeFilePath: String
     var fileHash: String
     var fileFormat: String
@@ -34,6 +35,14 @@ final class Track {
     /// Position in the user's custom order of "All songs" (1-based). 0 means "never placed":
     /// those songs (new imports) come first. The default value keeps the store migratable.
     var libraryPosition: Int = 0
+    /// Physical folder the song was imported from, relative to the picked folder's parent
+    /// (e.g. "Music/Bachata"). Empty for songs picked one by one. The default keeps the store migratable.
+    var sourceFolder: String = ""
+    /// Set when the audio is played from a linked folder instead of a copy in private storage.
+    var linkedFolderID: UUID?
+    /// Position in the custom order of its source folder (1-based). 0 means "never placed":
+    /// those songs follow the placed ones, alphabetically. The default keeps the store migratable.
+    var folderPosition: Int = 0
     /// Case/diacritic-folded text used by search.
     var searchKey: String
 
@@ -89,7 +98,16 @@ final class Track {
 
     // MARK: - Derived values
 
-    var fileURL: URL { StorageService.shared.url(forRelativePath: relativeFilePath) }
+    var isLinked: Bool { linkedFolderID != nil }
+
+    var fileURL: URL {
+        if let linkedFolderID {
+            // An unavailable folder gives a path that does not exist, so the file counts as missing.
+            return LinkedFolderAccess.shared.url(for: linkedFolderID, relativePath: relativeFilePath)
+                ?? StorageService.shared.url(forRelativePath: "Unavailable/\(relativeFilePath)")
+        }
+        return StorageService.shared.url(forRelativePath: relativeFilePath)
+    }
 
     var artworkSource: ArtworkSource {
         ArtworkSource(customPath: customArtworkPath, originalPath: originalArtworkPath)

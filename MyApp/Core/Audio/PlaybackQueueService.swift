@@ -146,6 +146,17 @@ nonisolated struct PlaybackQueueService {
         originalOrder = order
     }
 
+    /// Starts an upcoming song without losing the ones before it: the chosen song moves in front of
+    /// them, so after it plays the skipped songs follow in their order. `offset` is relative to `upNextIDs`.
+    mutating func playUpNext(at offset: Int) {
+        let position = index + 1 + offset
+        guard order.indices.contains(position), position > index else { return }
+        let id = order.remove(at: position)
+        order.insert(id, at: index + 1)
+        if !isShuffled { originalOrder = order }
+        index += 1
+    }
+
     mutating func moveUpNext(from source: IndexSet, to destination: Int) {
         guard index + 1 <= order.count else { return }
         var tail = Array(order[(index + 1)...])

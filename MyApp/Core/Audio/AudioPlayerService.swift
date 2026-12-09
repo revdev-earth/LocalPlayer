@@ -206,7 +206,7 @@ final class AudioPlayerService {
 
     /// Jumps to an upcoming song. `offset` is relative to `upNextTracks`.
     func playUpNext(at offset: Int) {
-        queue.jump(to: queue.index + 1 + offset)
+        queue.playUpNext(at: offset)
         loadCurrent(autoplay: true)
     }
 
@@ -227,7 +227,7 @@ final class AudioPlayerService {
     private func loadCurrent(autoplay: Bool, startAt: Double = 0) {
         guard let id = queue.currentID else { stopAndClear(); return }
 
-        guard let track = track(for: id), storage.fileExists(relativePath: track.relativeFilePath) else {
+        guard let track = track(for: id), FileManager.default.fileExists(atPath: track.fileURL.path) else {
             // The song or its file is gone: drop it from the queue and move on.
             _ = queue.remove(trackID: id)
             trackCache[id] = nil
