@@ -33,8 +33,13 @@ struct CollectionDetailView: View {
 
     private var sort: TrackSortOption {
         let stored = TrackSortOption(rawValue: sortRaw) ?? route.defaultSort
-        return stored == .manual && !route.supportsManualOrder ? route.defaultSort : stored
+        return stored == .manual && !supportsManual ? route.defaultSort : stored
     }
+
+    private var supportsManual: Bool { route.supportsManualOrder || route.supportsLibraryOrder }
+
+    /// Drag handles appear in a custom-ordered library (outside selection mode).
+    private var showsDragHandles: Bool { route.supportsLibraryOrder && sort == .manual && !isEditing }
 
     private var isEditing: Bool { editMode.isEditing }
     private var canReorder: Bool { route.supportsManualOrder && sort == .manual && isEditing }
@@ -119,7 +124,10 @@ struct CollectionDetailView: View {
 
     private func row(for track: Track) -> some View {
         let onPlay: (() -> Void)? = isEditing ? nil : { start(at: track, shuffle: false) }
-        return TrackListRow(track: track, menuContext: menuContext(for: track), onPlay: onPlay)
+        let reorder: TrackReorder? = showsDragHandles
+            ? TrackReorder { draggedID in moveInLibrary(draggedID, onto: track.id) }
+            : nil
+        return TrackListRow(track: track, menuContext: menuContext(for: track), onPlay: onPlay, reorder: reorder)
             .tag(track.id)
             .listRowInsets(EdgeInsets(top: 0, leading: AppSpacing.margin, bottom: 0, trailing: 0))
             .listRowBackground(Color.clear)
@@ -254,7 +262,7 @@ struct CollectionDetailView: View {
     }
 
     private var sortOptions: [TrackSortOption] {
-        TrackSortOption.allCases.filter { $0 != .manual || route.supportsManualOrder }
+        TrackSortOption.allCases.filter { $0 != .manual || supportsManual }
     }
 
     // MARK: - Collection-specific behavior
@@ -333,6 +341,17 @@ struct CollectionDetailView: View {
         }
     }
 
+    /// Puts the dragged song at the position of the row it was dropped on, and saves the new order.
+    private func moveInLibrary(_ draggedID: UUID, onto targetID: UUID) {
+        guard draggedID != targetID,
+              let from = displayed.firstIndex(where: { $0.id == draggedID }),
+              let to = displayed.firstIndex(where: { $0.id == targetID }) else { return }
+        withAnimation(AppTheme.animation) {
+            displayed.move(fromOffsets: IndexSet(integer: from), toOffset: to > from ? to + 1 : to)
+        }
+        services.library.setCustomOrder(displayed.map(\.id))
+    }
+
     // MARK: - Playback
 
     private var playbackSource: PlaybackSource {
@@ -378,7 +397,11 @@ struct CollectionDetailView: View {
 
     private func rebuildDisplayed() {
         guard let content else { return }
-        displayed = TrackSorter.sort(content.tracks, by: sort)
+        if route.supportsLibraryOrder && sort == .manual {
+            displayed = TrackSorter.libraryOrder(content.tracks)
+        } else {
+            displayed = TrackSorter.sort(content.tracks, by: sort)
+        }
     }
 
     private func updateHeaderColor(for artwork: ArtworkSource) async {

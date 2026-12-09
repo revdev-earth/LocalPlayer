@@ -7,14 +7,24 @@ struct TrackMenuContext {
     var removeTitle: LocalizedStringKey = "Remove from this collection"
 }
 
+/// Drag-to-reorder support of a row: the handle starts a drag on long press and
+/// the row accepts a dragged song, which is moved to this row's position.
+struct TrackReorder {
+    /// Called with the id of the dragged song when it is dropped on this row.
+    var onDrop: (UUID) -> Void
+}
+
 /// Song row with the context menu and the "now playing" indicator.
 struct TrackListRow: View {
     let track: Track
     var menuContext = TrackMenuContext()
     /// Tapping the row plays it. Pass nil while the list is in selection mode.
     var onPlay: (() -> Void)?
+    /// Shows a drag handle left of the "…" button when the list has a custom order.
+    var reorder: TrackReorder?
 
     @Environment(AppServices.self) private var services
+    @State private var isDropTarget = false
 
     var body: some View {
         let player = services.player
@@ -26,14 +36,57 @@ struct TrackListRow: View {
             isCurrent: isCurrent,
             isPlaying: isCurrent && player.isPlaying
         ) {
-            TrackMenuButton(track: track, context: menuContext)
+            HStack(spacing: 0) {
+                if reorder != nil { dragHandle }
+                TrackMenuButton(track: track, context: menuContext)
+            }
         }
+        .background(isDropTarget ? AppColors.accent.opacity(0.2) : Color.clear)
+        .modifier(ReorderDrop(reorder: reorder, isTargeted: $isDropTarget))
         .modifier(OptionalTap(action: onPlay))
         .contextMenu {
             TrackMenuItems(track: track, context: menuContext)
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// Long press lifts the song; drop it on another row to place it there.
+    private var dragHandle: some View {
+        Image(systemName: "line.3.horizontal")
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(AppColors.textSecondary)
+            .frame(width: AppSize.minTouch, height: AppSize.minTouch)
+            .contentShape(Rectangle())
+            .draggable(track.id.uuidString) {
+                Text(verbatim: track.title)
+                    .appFont(.trackTitle)
+                    .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(1)
+                    .padding(.horizontal, AppSpacing.medium)
+                    .padding(.vertical, AppSpacing.small)
+                    .background(AppColors.background, in: RoundedRectangle(cornerRadius: 8))
+            }
+            .accessibilityLabel("Reorder")
+            .accessibilityHint("Touch and hold, then drag to move the song")
+    }
+}
+
+/// Makes a row accept a dragged song when the list has a custom order.
+private struct ReorderDrop: ViewModifier {
+    let reorder: TrackReorder?
+    @Binding var isTargeted: Bool
+
+    func body(content: Content) -> some View {
+        if let reorder {
+            content.dropDestination(for: String.self) { items, _ in
+                guard let id = items.first.flatMap(UUID.init(uuidString:)) else { return false }
+                reorder.onDrop(id)
+                return true
+            } isTargeted: { isTargeted = $0 }
+        } else {
+            content
+        }
     }
 }
 

@@ -6,6 +6,14 @@ struct MiniPlayerView: View {
     @Environment(AppUIState.self) private var ui
 
     @State private var tint: Color?
+    @State private var dragOffset: CGFloat = 0
+
+    /// Horizontal distance (points) that counts as a swipe.
+    private let swipeDistance: CGFloat = 60
+
+    private func isHorizontal(_ value: DragGesture.Value) -> Bool {
+        abs(value.translation.width) > abs(value.translation.height)
+    }
 
     var body: some View {
         let player = services.player
@@ -55,8 +63,22 @@ struct MiniPlayerView: View {
             }
             .padding(.horizontal, AppSpacing.small)
             .padding(.bottom, AppSpacing.tiny)
+            .offset(x: dragOffset)
             .contentShape(Rectangle())
             .onTapGesture { ui.isPlayerPresented = true }
+            // Swipe left for the next song, right for the previous one.
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 20)
+                    .onChanged { value in
+                        guard isHorizontal(value) else { return }
+                        dragOffset = value.translation.width * 0.4
+                    }
+                    .onEnded { value in
+                        defer { withAnimation(AppTheme.animation) { dragOffset = 0 } }
+                        guard isHorizontal(value), abs(value.translation.width) > swipeDistance else { return }
+                        if value.translation.width < 0 { player.next() } else { player.skipToPreviousTrack() }
+                    }
+            )
             .task(id: track.id) { await updateTint(for: track) }
             .animation(AppTheme.animation, value: tint)
             .accessibilityElement(children: .contain)

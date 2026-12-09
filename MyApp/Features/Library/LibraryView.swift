@@ -9,6 +9,8 @@ struct LibraryView: View {
     @State private var items: [LibraryItem] = []
     @State private var isSearching = false
     @State private var searchText = ""
+    @State private var isNamingPlaylist = false
+    @State private var newPlaylistName = ""
 
     // Remembered between launches.
     @AppStorage("library.viewMode") private var viewModeRaw = LibraryViewMode.list.rawValue
@@ -60,6 +62,11 @@ struct LibraryView: View {
             .appScreenBackground()
             .appNavigationDestinations()
         }
+        .alert("Name your playlist", isPresented: $isNamingPlaylist) {
+            TextField("Name", text: $newPlaylistName)
+            Button("Cancel", role: .cancel) {}
+            Button("Create", action: createPlaylist)
+        }
         .task(id: services.revision.value) { load() }
         .onChange(of: filter) { _, _ in load() }
     }
@@ -79,10 +86,40 @@ struct LibraryView: View {
                     if !isSearching { searchText = "" }
                 }
             }
-            headerButton("plus", label: "Add") { ui.isCreateMenuPresented = true }
+            addMenu
         }
         .padding(.horizontal, AppSpacing.margin)
         .padding(.top, AppSpacing.small)
+    }
+
+    /// "+" of the library: a playlist (named in a popup) or a folder that can hold playlists.
+    private var addMenu: some View {
+        Menu {
+            Button {
+                newPlaylistName = L10n.format("My playlist #%lld", services.playlists.count() + 1)
+                isNamingPlaylist = true
+            } label: {
+                Label("Create playlist", systemImage: "music.note.list")
+            }
+            Button {
+                ui.present(.newFolder(parentID: nil))
+            } label: {
+                Label("Create folder", systemImage: "folder")
+            }
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: AppSize.icon))
+                .foregroundStyle(AppColors.textPrimary)
+                .frame(width: AppSize.minTouch, height: AppSize.minTouch)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Add")
+    }
+
+    private func createPlaylist() {
+        let name = newPlaylistName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        _ = services.playlists.create(name: name, descriptionText: "", trackIDs: [])
     }
 
     private func headerButton(_ icon: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
@@ -256,7 +293,9 @@ struct LibraryView: View {
                                     artwork: ArtworkResolver.collection(customPath: album.artworkPath, tracks: tracks),
                                     count: tracks.count)
             }
-            return custom + services.library.originalAlbums().map { .originalAlbum($0) }
+            // A metadata "album" with a single song is just a song: the library does not list loose songs.
+            let original = services.library.originalAlbums().filter { $0.trackCount > 1 }
+            return custom + original.map { .originalAlbum($0) }
         }
         func folderItems() -> [LibraryItem] {
             services.folders.rootFolders().map { .folder($0, itemCount: services.folders.itemCount(in: $0.id)) }

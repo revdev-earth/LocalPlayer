@@ -1,5 +1,14 @@
 import SwiftUI
 
+/// Collects the on-screen frame of every row so a drag can tell which song is under the finger.
+private struct RowFramesKey: PreferenceKey {
+    static let defaultValue: [UUID: CGRect] = [:]
+
+    static func reduce(value: inout [UUID: CGRect], nextValue: () -> [UUID: CGRect]) {
+        value.merge(nextValue()) { _, new in new }
+    }
+}
+
 /// Picks songs from the library to add to a playlist or custom album.
 struct AddSongsSheet: View {
     let destination: SongDestination
@@ -11,6 +20,10 @@ struct AddSongsSheet: View {
     @State private var selection = Set<UUID>()
     @State private var existing = Set<UUID>()
     @State private var allTracks: [Track] = []
+    // Drag-to-select: where each visible row is, whether this drag selects or deselects, and the last row reached.
+    @State private var rowFrames: [UUID: CGRect] = [:]
+    @State private var dragSelects: Bool?
+    @State private var lastDragIndex: Int?
 
     private var filtered: [Track] {
         let tokens = TextNormalizer.fold(query).split(whereSeparator: \.isWhitespace).map(String.init)
@@ -37,26 +50,72 @@ struct AddSongsSheet: View {
                     List(filtered, id: \.id) { track in
                         let isInCollection = existing.contains(track.id)
                         let isSelected = selection.contains(track.id)
-                        Button {
-                            guard !isInCollection else { return }
-                            if isSelected { selection.remove(track.id) } else { selection.insert(track.id) }
-                        } label: {
-                            TrackRow(title: track.title, subtitle: track.artist.artistDisplay, artwork: track.artworkSource) {
-                                Image(systemName: isInCollection ? "checkmark.circle.fill" : (isSelected ? "checkmark.circle.fill" : "circle"))
-                                    .foregroundStyle(isInCollection ? AppColors.textTertiary : (isSelected ? AppColors.accent : AppColors.textTertiary))
-                                    .frame(width: AppSize.minTouch, height: AppSize.minTouch)
-                            }
-                            .opacity(isInCollection ? 0.5 : 1)
+                        TrackRow(title: track.title, subtitle: track.artist.artistDisplay, artwork: track.artworkSource) {
+                            Image(systemName: isInCollection ? "checkmark.circle.fill" : (isSelected ? "checkmark.circle.fill" : "circle"))
+                                .font(.system(size: 28))
+                                .foregroundStyle(isInCollection ? AppColors.textTertiary : (isSelected ? AppColors.accent : AppColors.textTertiary))
+                                .frame(width: AppSize.minTouch, height: AppSize.minTouch)
+                                .contentShape(Rectangle())
+                                // Dragging up or down from the circle selects every song it passes over.
+                                .highPriorityGesture(
+                                    DragGesture(minimumDistance: 6, coordinateSpace: .global)
+                                        .onChanged(handleDrag)
+                                        .onEnded { _ in endDrag() }
+                                )
                         }
-                        .buttonStyle(.plain)
+                        .opacity(isInCollection ? 0.5 : 1)
+                        .onTapGesture { toggle(track) }
+                        .background(GeometryReader { proxy in
+                            Color.clear.preference(key: RowFramesKey.self, value: [track.id: proxy.frame(in: .global)])
+                        })
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+                        .listRowInsets(EdgeInsets(top: 0, leading: AppSpacing.margin, bottom: 0, trailing: 0))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                     }
+                    .onPreferenceChange(RowFramesKey.self) { rowFrames = $0 }
                     .listStyle(.plain)
                 }
             }
         }
         .onAppear(perform: load)
+    }
+
+    private func toggle(_ track: Track) {
+        setSelected(track, !selection.contains(track.id))
+    }
+
+    /// Songs already in the collection cannot be selected.
+    private func setSelected(_ track: Track, _ selected: Bool) {
+        guard !existing.contains(track.id) else { return }
+        if selected { selection.insert(track.id) } else { selection.remove(track.id) }
+    }
+
+    private func handleDrag(_ value: DragGesture.Value) {
+        let list = filtered
+        func index(atY y: CGFloat) -> Int? {
+            list.firstIndex { track in
+                rowFrames[track.id].map { $0.minY <= y && y < $0.maxY } ?? false
+            }
+        }
+        if dragSelects == nil {
+            // The first row decides whether the whole drag selects or deselects.
+            guard let start = index(atY: value.startLocation.y) else { return }
+            dragSelects = !selection.contains(list[start].id)
+            lastDragIndex = start
+        }
+        guard let mode = dragSelects, let last = lastDragIndex, let current = index(atY: value.location.y) else { return }
+        // Cover rows skipped when the finger moves fast.
+        for position in min(last, current)...max(last, current) {
+            setSelected(list[position], mode)
+        }
+        lastDragIndex = current
+    }
+
+    private func endDrag() {
+        dragSelects = nil
+        lastDragIndex = nil
     }
 
     private func load() {

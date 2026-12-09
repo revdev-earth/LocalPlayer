@@ -56,6 +56,14 @@ final class TrackRepository {
 
 /// Sorting shared by every track list.
 enum TrackSorter {
+    /// The user's custom order of the whole library; songs never placed (position 0) go first, newest first.
+    static func libraryOrder(_ tracks: [Track]) -> [Track] {
+        tracks.sorted { lhs, rhs in
+            if lhs.libraryPosition != rhs.libraryPosition { return lhs.libraryPosition < rhs.libraryPosition }
+            return lhs.dateAdded > rhs.dateAdded
+        }
+    }
+
     static func sort(_ tracks: [Track], by option: TrackSortOption) -> [Track] {
         let titleOrder: (Track, Track) -> Bool = { lhs, rhs in
             lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending

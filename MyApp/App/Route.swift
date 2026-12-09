@@ -43,6 +43,9 @@ nonisolated enum Route: Hashable {
         }
     }
 
+    /// The whole library can be put in a custom order, changed with drag handles.
+    var supportsLibraryOrder: Bool { self == .allSongs }
+
     var defaultSort: TrackSortOption {
         switch self {
         case .favorites, .playlist, .album: .manual

@@ -98,6 +98,17 @@ final class LibraryService {
         save()
     }
 
+    // MARK: - Custom order
+
+    /// Stores `ids` as the custom order of the library (1-based positions).
+    func setCustomOrder(_ ids: [UUID]) {
+        let byID = Dictionary(tracks.all().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for (index, id) in ids.enumerated() {
+            byID[id]?.libraryPosition = index + 1
+        }
+        save()
+    }
+
     // MARK: - Deleting
 
     /// Permanently removes songs: audio file, covers, collection entries, tags and history.

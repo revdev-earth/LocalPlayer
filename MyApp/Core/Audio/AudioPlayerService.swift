@@ -128,6 +128,17 @@ final class AudioPlayerService {
         loadCurrent(autoplay: true)
     }
 
+    /// Goes to the previous song even when the current one has been playing for a while
+    /// (swipes change the song; the "previous" button restarts it first). Restarts it if there is none.
+    func skipToPreviousTrack() {
+        guard !queue.isEmpty else { return }
+        if queue.goBack() {
+            loadCurrent(autoplay: true)
+        } else {
+            seek(to: 0)
+        }
+    }
+
     func seek(to seconds: Double) {
         let target = max(0, min(seconds, clock.duration > 0 ? clock.duration : seconds))
         clock.currentTime = target

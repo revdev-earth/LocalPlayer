@@ -31,6 +31,9 @@ final class Track {
     var playCount: Int
     var isFavorite: Bool
     var favoritePosition: Int
+    /// Position in the user's custom order of "All songs" (1-based). 0 means "never placed":
+    /// those songs (new imports) come first. The default value keeps the store migratable.
+    var libraryPosition: Int = 0
     /// Case/diacritic-folded text used by search.
     var searchKey: String
 

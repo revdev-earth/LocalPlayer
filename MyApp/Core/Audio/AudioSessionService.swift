@@ -15,8 +15,12 @@ final class AudioSessionService {
         startObserving()
     }
 
+    /// Activates the session off the main thread (setActive can block); AVPlayer also activates it when it starts.
+    /// The async `activate()` API needs iOS 27, newer than the deployment target.
     func activate() {
-        try? AVAudioSession.sharedInstance().setActive(true)
+        Task.detached(priority: .userInitiated) {
+            try? AVAudioSession.sharedInstance().setActive(true)
+        }
     }
 
     private func startObserving() {
