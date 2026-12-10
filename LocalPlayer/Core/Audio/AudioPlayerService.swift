@@ -33,6 +33,7 @@ final class AudioPlayerService {
 
     // MARK: - Dependencies
 
+    let equalizer = Equalizer()
     @ObservationIgnored private let player = AVPlayer()
     @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private let audioSession: AudioSessionService
@@ -251,6 +252,7 @@ final class AudioPlayerService {
 
         let item = AVPlayerItem(url: track.fileURL)
         observeEnd(of: item)
+        equalizer.attach(to: item)
         player.replaceCurrentItem(with: item)
         if startAt > 0 {
             player.seek(to: CMTime(seconds: startAt, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)

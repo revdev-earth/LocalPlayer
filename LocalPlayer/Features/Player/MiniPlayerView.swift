@@ -7,6 +7,8 @@ struct MiniPlayerView: View {
 
     @State private var tint: Color?
     @State private var dragOffset: CGFloat = 0
+    /// Position chosen on the progress line while the finger is on it. Nil when not scrubbing.
+    @State private var scrubFraction: Double?
 
     /// Horizontal distance (points) that counts as a swipe.
     private let swipeDistance: CGFloat = 60
@@ -57,9 +59,10 @@ struct MiniPlayerView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
             .overlay(alignment: .bottom) {
-                MiniProgressBar(clock: player.clock)
-                    .padding(.horizontal, AppSpacing.medium)
-                    .padding(.bottom, 2)
+                MiniProgressBar(clock: player.clock, scrubFraction: $scrubFraction) { fraction in
+                    player.seek(toFraction: fraction)
+                }
+                .padding(.horizontal, AppSpacing.medium)
             }
             .padding(.horizontal, AppSpacing.small)
             .padding(.bottom, AppSpacing.tiny)
@@ -70,12 +73,13 @@ struct MiniPlayerView: View {
             .simultaneousGesture(
                 DragGesture(minimumDistance: 20)
                     .onChanged { value in
-                        guard isHorizontal(value) else { return }
+                        // A drag that started on the progress line moves the song position, not the song.
+                        guard scrubFraction == nil, isHorizontal(value) else { return }
                         dragOffset = value.translation.width * 0.4
                     }
                     .onEnded { value in
                         defer { withAnimation(AppTheme.animation) { dragOffset = 0 } }
-                        guard isHorizontal(value), abs(value.translation.width) > swipeDistance else { return }
+                        guard scrubFraction == nil, isHorizontal(value), abs(value.translation.width) > swipeDistance else { return }
                         if value.translation.width < 0 { player.next() } else { player.skipToPreviousTrack() }
                     }
             )
@@ -94,20 +98,73 @@ struct MiniPlayerView: View {
     }
 }
 
-/// Thin progress line. Reads the clock itself so only this view refreshes while playing.
+/// Progress line that can be dragged in place. Its touch area is a band taller than the line
+/// so it is easy to catch, and it reads the clock itself so only this view refreshes while playing.
 private struct MiniProgressBar: View {
     let clock: PlaybackClock
+    @Binding var scrubFraction: Double?
+    let onSeek: (Double) -> Void
+
+    /// Height of the band that catches the finger, measured up from the bottom edge of the card.
+    private let touchHeight: CGFloat = 22
 
     var body: some View {
         GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.18))
+            let width = proxy.size.width
+            let isScrubbing = scrubFraction != nil
+            let fraction = scrubFraction ?? clock.progress
+            // The line keeps its thickness. Scrubbing only changes its colour and shows the knob.
+            let lineHeight: CGFloat = 2
+
+            ZStack(alignment: .bottomLeading) {
+                Color.clear
                 Capsule()
-                    .fill(AppColors.textPrimary)
-                    .frame(width: proxy.size.width * clock.progress)
+                    .fill(Color.white.opacity(0.18))
+                    .frame(height: lineHeight)
+                Capsule()
+                    .fill(isScrubbing ? AppColors.accentLight : AppColors.textPrimary)
+                    .frame(width: width * fraction, height: lineHeight)
+                if isScrubbing {
+                    Circle()
+                        .fill(AppColors.textPrimary)
+                        .frame(width: 14, height: 14)
+                        .offset(x: width * fraction - 7, y: 6)
+                    Text(verbatim: "\(DurationFormatter.clock(fraction * clock.duration)) / \(DurationFormatter.clock(clock.duration))")
+                        .appFont(.time)
+                        .fontWeight(.semibold)
+                        .monospacedDigit()
+                        .foregroundStyle(AppColors.textPrimary)
+                        .padding(.horizontal, AppSpacing.small)
+                        .padding(.vertical, AppSpacing.tiny)
+                        .background(AppColors.elevated, in: Capsule())
+                        .fixedSize()
+                        .position(x: min(max(width * fraction, 50), width - 50), y: -14)
+                }
             }
+            .padding(.bottom, 2)
+            .contentShape(Rectangle())
+            // High priority so the touch never opens the full player or reaches the song swipe.
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        scrubFraction = min(max(value.location.x / width, 0), 1)
+                    }
+                    .onEnded { value in
+                        onSeek(min(max(value.location.x / width, 0), 1))
+                        scrubFraction = nil
+                    }
+            )
+            .animation(.easeOut(duration: 0.12), value: isScrubbing)
+            .sensoryFeedback(.selection, trigger: isScrubbing)
         }
-        .frame(height: 2)
-        .accessibilityHidden(true)
+        .frame(height: touchHeight)
+        .accessibilityElement()
+        .accessibilityLabel("Playback position")
+        .accessibilityValue(Text(verbatim: DurationFormatter.clock(clock.currentTime)))
+        .accessibilityAdjustableAction { direction in
+            guard clock.duration > 0 else { return }
+            let step = 10 / clock.duration
+            onSeek(min(max(clock.progress + (direction == .increment ? step : -step), 0), 1))
+        }
     }
 }

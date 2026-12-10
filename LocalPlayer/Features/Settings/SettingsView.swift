@@ -52,6 +52,17 @@ struct SettingsView: View {
                 .cardRow()
 
                 Section {
+                    NavigationLink {
+                        EqualizerView()
+                            .navigationTitle("Equalizer")
+                            .navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        Label("Equalizer", systemImage: "slider.vertical.3")
+                    }
+                }
+                .cardRow()
+
+                Section {
                     ForEach(linkedFolders) { folder in
                         HStack {
                             Image(systemName: folder.isAvailable ? "folder.fill" : "exclamationmark.triangle")

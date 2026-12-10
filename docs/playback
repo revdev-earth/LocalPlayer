@@ -36,3 +36,10 @@ Handle calls, audio interruptions, headphone disconnection and output route chan
 Save locally the last session: last song, position, queue, play order, shuffle mode, repeat mode and playback context.
 
 On relaunch, restore the previous session without automatically starting playback.
+
+## Equalizer
+
+- Ten bands (32 Hz to 16 kHz, ±12 dB) plus a subwoofer slider (low shelf at 80 Hz, up to +10 dB), with on/off and reset.
+- Presets: Rap, Rock, Classical, Vocal and Soft, plus the user's own (save with +, delete with a long press). The level is lowered by the largest boost to avoid distortion.
+- Applies only to the app's own playback, through an `MTAudioProcessingTap` on each `AVPlayerItem`.
+- Opened from the full player and from Settings. Settings are stored in `UserDefaults`.

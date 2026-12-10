@@ -8,6 +8,7 @@ struct FullPlayerView: View {
 
     @State private var tint: Color?
     @State private var coverOffset: CGFloat = 0
+    @State private var showsEqualizer = false
 
     /// Horizontal distance (points) of a swipe on the cover that changes the song.
     private let swipeDistance: CGFloat = 70
@@ -179,6 +180,17 @@ struct FullPlayerView: View {
                 .accessibilityLabel("Output device")
             Spacer()
             Button {
+                showsEqualizer = true
+            } label: {
+                Image(systemName: "slider.vertical.3")
+                    .font(.system(size: 20))
+                    .foregroundStyle(AppColors.textSecondary)
+                    .frame(width: AppSize.minTouch, height: AppSize.minTouch)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Equalizer")
+            Spacer()
+            Button {
                 ui.present(.queue)
             } label: {
                 Image(systemName: "list.bullet")
@@ -190,6 +202,9 @@ struct FullPlayerView: View {
             .accessibilityLabel("Queue")
         }
         .padding(.horizontal, AppSpacing.large)
+        .sheet(isPresented: $showsEqualizer) {
+            FormSheet(title: "Equalizer") { EqualizerView() }
+        }
     }
 
     private func controlButton(
