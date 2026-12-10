@@ -22,6 +22,7 @@ final class AppServices {
     let search: SearchService
     let importer: FileImportService
     let player: AudioPlayerService
+    let support = SupportService()
     private let remoteCommands = RemoteCommandService()
 
     init(context: ModelContext) {

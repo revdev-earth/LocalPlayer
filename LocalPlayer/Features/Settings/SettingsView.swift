@@ -1,7 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Simple settings: language, storage, library counts, display and sorting preferences, about.
+/// Simple settings: version, language, support, music folders, library counts and preferences.
 struct SettingsView: View {
     @Environment(AppServices.self) private var services
 
@@ -24,8 +24,13 @@ struct SettingsView: View {
     var body: some View {
         FormSheet(title: "Settings") {
             Form {
-                Section("Language") {
-                    Picker("App language", selection: $languageRaw) {
+                Section {
+                    LabeledContent("Version") { Text(verbatim: versionString) }
+                }
+                .cardRow()
+
+                Section {
+                    Picker("Language", selection: $languageRaw) {
                         ForEach(AppLanguage.allCases) { language in
                             if let name = language.nativeName {
                                 Text(verbatim: name).tag(language.rawValue)
@@ -33,6 +38,15 @@ struct SettingsView: View {
                                 Text("System default").tag(language.rawValue)
                             }
                         }
+                    }
+                }
+                .cardRow()
+
+                Section {
+                    NavigationLink {
+                        SupportView()
+                    } label: {
+                        Label("Support", systemImage: "heart")
                     }
                 }
                 .cardRow()
@@ -114,11 +128,6 @@ struct SettingsView: View {
                     }
                 } footer: {
                     Text("Everything stays on this device. The app has no accounts, ads or tracking and works without internet.")
-                }
-                .cardRow()
-
-                Section("About") {
-                    LabeledContent("Version") { Text(verbatim: versionString) }
                 }
                 .cardRow()
             }

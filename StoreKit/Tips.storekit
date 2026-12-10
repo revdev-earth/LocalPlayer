@@ -1,0 +1,117 @@
+{
+  "identifier": "B0000001",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "A0000000",
+      "localizations": [
+        {
+          "description": "Optional tip",
+          "displayName": "A coffee",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.rev.localplayer.tip.coffee",
+      "referenceName": "Tip coffee",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "A0000001",
+      "localizations": [
+        {
+          "description": "Optional tip",
+          "displayName": "Coffee and cake",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.rev.localplayer.tip.cake",
+      "referenceName": "Tip cake",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "7.99",
+      "familyShareable": false,
+      "internalID": "A0000002",
+      "localizations": [
+        {
+          "description": "Optional tip",
+          "displayName": "A cinema ticket",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.rev.localplayer.tip.cinema",
+      "referenceName": "Tip cinema",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "12.99",
+      "familyShareable": false,
+      "internalID": "A0000003",
+      "localizations": [
+        {
+          "description": "Optional tip",
+          "displayName": "Cinema with popcorn",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.rev.localplayer.tip.popcorn",
+      "referenceName": "Tip popcorn",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "20.99",
+      "familyShareable": false,
+      "internalID": "A0000004",
+      "localizations": [
+        {
+          "description": "Optional tip",
+          "displayName": "A nice dinner",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.rev.localplayer.tip.dinner",
+      "referenceName": "Tip dinner",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "33.99",
+      "familyShareable": false,
+      "internalID": "A0000005",
+      "localizations": [
+        {
+          "description": "Optional tip",
+          "displayName": "A concert night",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.rev.localplayer.tip.concert",
+      "referenceName": "Tip concert",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "54.99",
+      "familyShareable": false,
+      "internalID": "A0000006",
+      "localizations": [
+        {
+          "description": "Optional tip",
+          "displayName": "A weekend getaway",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.rev.localplayer.tip.getaway",
+      "referenceName": "Tip getaway",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {},
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

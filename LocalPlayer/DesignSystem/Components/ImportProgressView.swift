@@ -55,6 +55,16 @@ struct ImportProgressView: View {
         .padding(AppSpacing.large)
         .background(AppColors.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .padding(.horizontal, AppSpacing.margin)
+        .task(id: session.isFinished) {
+            guard session.isFinished, !hasProblems else { return }
+            try? await Task.sleep(for: .seconds(3))
+            if !Task.isCancelled { onDismiss() }
+        }
+    }
+
+    /// Summaries with something to read stay open until the user taps "Done".
+    private var hasProblems: Bool {
+        session.total == 0 || session.failed > 0 || session.incompatible > 0
     }
 
     private var titleKey: LocalizedStringKey {

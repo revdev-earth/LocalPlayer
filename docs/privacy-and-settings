@@ -24,5 +24,6 @@ A simple screen with:
 - Sorting preferences.
 - App language selection (see `localization`).
 - App information.
+- Support the developer: seven optional tips (consumable in-app purchases, Fibonacci prices from 2.99 to 54.99). Reached only from Settings, never as a pop-up, and they unlock nothing. Product IDs are `com.rev.localplayer.tip.<tier>`; local testing uses `StoreKit/Tips.storekit`, selected in the scheme's Run options. Only buying a tip needs internet.
 
 Prepare the architecture to add features later without introducing them in the first version.
