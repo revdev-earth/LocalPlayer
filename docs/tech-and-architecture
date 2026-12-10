@@ -29,7 +29,7 @@ Built from scratch with native Apple technologies.
 ## Project structure
 
 ```text
-MusicPlayer/
+LocalPlayer/
 ├── App/
 ├── Core/
 │   ├── Audio/

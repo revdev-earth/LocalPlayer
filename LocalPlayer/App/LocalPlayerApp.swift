@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 @main
-struct MyApp: App {
+struct LocalPlayerApp: App {
     private let container: ModelContainer
     @State private var services: AppServices
     @State private var uiState = AppUIState()

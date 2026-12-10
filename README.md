@@ -1,4 +1,4 @@
-# Music Player
+# Local Player
 
 Reproductor de música local para iPhone, hecho con SwiftUI y SwiftData. Funciona sin cuentas, sin anuncios y sin conexión.
 
@@ -20,7 +20,7 @@ Reproductor de música local para iPhone, hecho con SwiftUI y SwiftData. Funcion
 ## Estructura
 
 ```text
-MyApp/
+LocalPlayer/
 ├── App/          composición, rutas, estado de UI
 ├── Core/         audio, importación, metadatos, almacenamiento
 ├── DesignSystem/ colores, tipografía, componentes
@@ -43,3 +43,11 @@ Ten en cuenta que mover o borrar archivos desde la app actúa sobre la carpeta r
 ## Documentación
 
 Toda la información de la app está en [`docs/`](docs/index): visión general, importación y carpetas enlazadas, biblioteca, reproducción, modelo de datos y decisiones técnicas.
+
+## Licencia
+
+Copyright © Local Player contributors.
+
+Este proyecto se distribuye bajo la [Mozilla Public License 2.0](LICENSE). Puedes usar, copiar y modificar el código libremente, también en proyectos propios o comerciales. Si modificas archivos de este proyecto y distribuyes el resultado, debes publicar el código fuente de esas modificaciones bajo la misma licencia. Los archivos nuevos que añadas pueden tener otra licencia.
+
+El nombre y el ícono de la app no están cubiertos por la licencia.
