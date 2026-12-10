@@ -107,6 +107,12 @@ final class AudioPlayerService {
         persistPosition()
     }
 
+    /// Publishes the current song to the lock screen again (called when the app leaves the foreground).
+    func refreshNowPlaying() {
+        guard let track = currentTrack else { return }
+        nowPlaying.update(track: track, elapsed: clock.currentTime, duration: track.duration, isPlaying: isPlaying)
+    }
+
     func togglePlayPause() {
         isPlaying ? pause() : play()
     }

@@ -54,6 +54,10 @@ Compact cards and cover grids, vertical scrolling and horizontal carousels. Avoi
 
 Visible on all main screens while a song is selected. Contains a small cover, title, artist, favorite button, play/pause button and a thin progress indicator. Tapping opens the full player. The background may softly adapt to the current cover color.
 
+## Queue
+
+Same row style as the song lists (no separators, transparent rows). It always shows delete and move controls. Tapping an upcoming song plays it and the skipped ones follow (see `playback`).
+
 ## Full player
 
 Clean, cover-centered screen with:
@@ -63,6 +67,7 @@ Clean, cover-centered screen with:
 - Progress bar with elapsed time and duration.
 - Shuffle, previous, play/pause, next, repeat.
 - Queue access, output device selection, context menu.
+- Swipe the cover left for the next song and right for the previous one (the song text moves with it). Swiping down closes the player.
 
 Blue is used for the main button and active states. Avoid anything that distracts from the cover and controls.
 

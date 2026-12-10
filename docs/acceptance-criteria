@@ -19,5 +19,7 @@ The app is considered functional when it can:
 - Restore the last session.
 - Keep its data after restarting.
 - Avoid unnecessary file duplication.
+- Link a folder of Files without copying it, see its folders in Local and keep it in sync.
+- Move and delete the files of a linked folder from the app.
 - Keep a compact, consistent and smooth interface.
 - Build and run correctly in Xcode and on a real iPhone.

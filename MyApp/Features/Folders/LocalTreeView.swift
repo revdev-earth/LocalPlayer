@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Linked folders as a tree that opens in place: tapping a folder shows what it holds
 /// (sub-folders, then songs) right below it, one level deeper each time.
@@ -7,6 +8,7 @@ struct LocalTreeView<RootMenu: View>: View {
     @ViewBuilder var rootMenu: (SourceFolderSummary) -> RootMenu
 
     @Environment(AppServices.self) private var services
+    @Environment(AppUIState.self) private var ui
     @State private var expanded = Set<String>()
 
     private let indent: CGFloat = 20
@@ -56,7 +58,7 @@ struct LocalTreeView<RootMenu: View>: View {
     @ViewBuilder
     private func folderRow(_ folder: SourceFolderSummary, depth: Int) -> some View {
         let isOpen = expanded.contains(folder.path)
-        let row = Button {
+        let button = Button {
             withAnimation(AppTheme.animation) {
                 if isOpen { expanded.remove(folder.path) } else { expanded.insert(folder.path) }
             }
@@ -88,6 +90,8 @@ struct LocalTreeView<RootMenu: View>: View {
         .buttonStyle(.plain)
         .padding(.horizontal, AppSpacing.margin)
         .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
+        // Dropping a song on a folder moves the real file there, without opening the folder.
+        let row = button.modifier(FolderDrop { ids in moveSongs(ids, to: folder) })
 
         if depth == 0 {
             row.contextMenu { rootMenu(folder) }
@@ -106,6 +110,16 @@ struct LocalTreeView<RootMenu: View>: View {
         order.insert(contentsOf: moving, at: index)
         guard order != current else { return }
         services.library.setFolderOrder(order)
+    }
+
+    /// Moves dragged songs into `folder` (a real file move inside the linked folder).
+    private func moveSongs(_ ids: [UUID], to folder: SourceFolderSummary) {
+        let tracks = services.tracks.tracks(ids: ids).filter { $0.sourceFolder != folder.path }
+        guard !tracks.isEmpty else { return }
+        let moved = tracks.filter { services.library.moveLinkedTrack($0, toSourcePath: folder.path) }.count
+        ui.showToast(moved == tracks.count
+                     ? L10n.format("Moved to %@", folder.name)
+                     : L10n.string("Could not move the song"))
     }
 
     /// Manual drag and drop, used before iOS 27.
@@ -135,12 +149,38 @@ private struct SystemReorder: ViewModifier {
 
     func body(content: Content) -> some View {
         if #available(iOS 27, *) {
-            content.reorderContainer(for: Track.self, itemID: \.id, in: String.self) { difference in
-                let folder = difference.destination.collectionID
-                switch difference.destination.position {
-                case .before(let id): onMove(difference.sources, id, folder)
-                case .end: onMove(difference.sources, nil, folder)
+            content
+                .reorderContainer(for: SongRef.self, in: String.self) { difference in
+                    let folder = difference.destination.collectionID
+                    switch difference.destination.position {
+                    case .before(let id): onMove(difference.sources, id, folder)
+                    case .end: onMove(difference.sources, nil, folder)
+                    }
                 }
+                .dragContainer(for: SongRef.self) { id in [SongRef(id: id)] }
+        } else {
+            content
+        }
+    }
+}
+
+/// What travels while a song is dragged: just its id, so folders can accept it.
+private struct SongRef: Identifiable, Codable, Transferable {
+    let id: UUID
+
+    static var transferRepresentation: some TransferRepresentation {
+        CodableRepresentation(contentType: .json)
+    }
+}
+
+/// Makes a folder row accept dragged songs (iOS 27; older systems use the move sheet).
+private struct FolderDrop: ViewModifier {
+    let onDrop: ([UUID]) -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 27, *) {
+            content.dropDestination(for: SongRef.self, isEnabled: true) { items, _ in
+                onDrop(items.map(\.id))
             }
         } else {
             content

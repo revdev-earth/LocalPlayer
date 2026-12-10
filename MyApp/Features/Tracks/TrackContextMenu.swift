@@ -50,6 +50,11 @@ struct TrackMenuItems: View {
         Button { ui.present(.changeCover(trackID: track.id)) } label: {
             Label("Change cover", systemImage: "photo")
         }
+        if track.isLinked {
+            Button { ui.present(.moveLocalTrack(trackID: track.id)) } label: {
+                Label("Move to another folder", systemImage: "folder.badge.gearshape")
+            }
+        }
         Button { ui.present(.fileInfo(trackID: track.id)) } label: {
             Label("File info", systemImage: "info.circle")
         }
@@ -65,6 +70,13 @@ struct TrackMenuItems: View {
             ui.pendingDeletion = .tracks([track.id])
         } label: {
             Label("Delete from library", systemImage: "trash")
+        }
+        if track.isLinked {
+            Button(role: .destructive) {
+                ui.pendingDeletion = .trackFiles([track.id])
+            } label: {
+                Label("Delete file from folder", systemImage: "trash.slash")
+            }
         }
     }
 }
@@ -116,6 +128,14 @@ struct TrackBatchMenuItems: View {
             ui.pendingDeletion = .tracks(trackIDs)
         } label: {
             Label("Delete from library", systemImage: "trash")
+        }
+        let linkedIDs = tracks.filter(\.isLinked).map(\.id)
+        if !linkedIDs.isEmpty {
+            Button(role: .destructive) {
+                ui.pendingDeletion = .trackFiles(linkedIDs)
+            } label: {
+                Label("Delete files from folder", systemImage: "trash.slash")
+            }
         }
     }
 }

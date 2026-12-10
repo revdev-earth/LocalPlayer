@@ -33,7 +33,7 @@ MusicPlayer/
 ├── App/
 ├── Core/
 │   ├── Audio/
-│   ├── Storage/
+│   ├── Storage/          (StorageService, LinkedFolderAccess)
 │   ├── Metadata/
 │   ├── Import/
 │   └── Utilities/

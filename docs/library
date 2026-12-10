@@ -64,6 +64,10 @@ Every linked folder (see `importing`) as a tree that opens in place, without cha
 - Long press a linked folder: Sync now, Stop linking folder.
 - Songs inside a folder have a custom order (`folderPosition`): alphabetical until the user moves one, new songs go last.
 
+## All songs
+
+The whole library, not an album: no cover or big title. Under the navigation title a compact row on the left has Play/Pause, Shuffle and the options menu; the total (songs and duration) is on the right, then the list follows. Order is custom by default (drag handles / system reorder).
+
 ## Custom order
 
 Playlists, custom albums, favorites, All songs and each local folder open in "Custom" order by default; songs are added at the end and every position the user changes is remembered. On iOS 27 a song is moved by long-pressing the row and dragging it (system reorder, no handle). On earlier systems a drag handle (☰) is shown while the order is custom. Other sort orders disable moving.

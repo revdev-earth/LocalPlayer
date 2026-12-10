@@ -32,6 +32,14 @@ MyApp/
 docs/             documentación funcional y técnica (empieza por docs/index)
 ```
 
+## Probar con una carpeta sincronizada
+
+1. Sincroniza tu música en el iPhone con una app de sincronización (por ejemplo, un cliente de Syncthing) hasta que la carpeta sea visible en Archivos.
+2. En la app: Biblioteca vacía o menú "+" → **Enlazar carpeta de música**, y elige esa carpeta.
+3. Mira las carpetas en la pestaña **Local**. Los cambios hechos desde otros dispositivos se recogen al abrir la app o con "Sincronizar ahora".
+
+Ten en cuenta que mover o borrar archivos desde la app actúa sobre la carpeta real, y por tanto sobre los dispositivos que la sincronizan.
+
 ## Documentación
 
 Toda la información de la app está en [`docs/`](docs/index): visión general, importación y carpetas enlazadas, biblioteca, reproducción, modelo de datos y decisiones técnicas.

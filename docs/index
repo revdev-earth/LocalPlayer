@@ -19,6 +19,7 @@ Index of the project specification. Each file covers one topic and can be read o
 | localization | App languages and language selection |
 | phases | Implementation phases |
 | acceptance-criteria | Acceptance criteria |
+| release-checklist | Pre-release checks, real-device tests and known limits |
 | ai-guidelines | Working rules for the AI developer |
 
 ## Conventions

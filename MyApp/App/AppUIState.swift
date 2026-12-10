@@ -19,6 +19,7 @@ enum AppSheet: Identifiable {
     case renameFolder(id: UUID)
     case moveFolderItem(type: FolderItemType, id: UUID)
     case moveFolder(id: UUID)
+    case moveLocalTrack(trackID: UUID)
     case addSongs(destination: SongDestination)
     case queue
     case settings
@@ -41,6 +42,7 @@ enum AppSheet: Identifiable {
         case .renameFolder(let id): "renameFolder-\(id)"
         case .moveFolderItem(_, let id): "moveFolderItem-\(id)"
         case .moveFolder(let id): "moveFolder-\(id)"
+        case .moveLocalTrack(let id): "moveLocalTrack-\(id)"
         case .addSongs(let destination): "addSongs-\(destination.id)"
         case .queue: "queue"
         case .settings: "settings"
@@ -70,6 +72,8 @@ enum ImportMode: Identifiable {
 /// Destructive actions that need confirmation before running.
 enum PendingDeletion: Identifiable {
     case tracks([UUID])
+    /// Deletes the real files of linked songs from their folder.
+    case trackFiles([UUID])
     case playlist(UUID)
     case album(UUID)
     case folder(UUID)
@@ -78,6 +82,7 @@ enum PendingDeletion: Identifiable {
     var id: String {
         switch self {
         case .tracks(let ids): "tracks-\(ids.count)-\(ids.first?.uuidString ?? "")"
+        case .trackFiles(let ids): "trackFiles-\(ids.count)-\(ids.first?.uuidString ?? "")"
         case .playlist(let id): "playlist-\(id)"
         case .album(let id): "album-\(id)"
         case .folder(let id): "folder-\(id)"

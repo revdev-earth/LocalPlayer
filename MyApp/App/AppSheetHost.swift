@@ -56,6 +56,7 @@ private struct AppSheetHost: ViewModifier {
     private var deletionTitle: LocalizedStringKey {
         switch ui.pendingDeletion {
         case .tracks(let ids): ids.count > 1 ? "Delete songs from library?" : "Delete song from library?"
+        case .trackFiles(let ids): ids.count > 1 ? "Delete files from folder?" : "Delete file from folder?"
         case .playlist: "Delete playlist?"
         case .album: "Delete album?"
         case .folder: "Delete folder?"
@@ -68,6 +69,8 @@ private struct AppSheetHost: ViewModifier {
         switch deletion {
         case .tracks:
             "This permanently removes the audio file stored in the app, its covers, tags and playlist entries. The original file on your device or iCloud is not changed. This cannot be undone."
+        case .trackFiles:
+            "The audio files are deleted from your folder and the songs leave the library. If the folder is synced with other devices (Syncthing, iCloud…), the files will be deleted there too. This cannot be undone."
         case .playlist:
             "The playlist will be deleted. Your songs stay in the library."
         case .album:
@@ -84,6 +87,9 @@ private struct AppSheetHost: ViewModifier {
         case .tracks(let ids):
             services.library.delete(services.tracks.tracks(ids: ids))
             ui.showToast(L10n.string("Deleted from library"))
+        case .trackFiles(let ids):
+            let count = services.library.deleteLinkedFiles(services.tracks.tracks(ids: ids))
+            ui.showToast(count == ids.count ? L10n.string("Files deleted") : L10n.string("Some files could not be deleted"))
         case .playlist(let id):
             if let playlist = services.playlists.playlist(id: id) { services.playlists.delete(playlist) }
         case .album(let id):
@@ -125,6 +131,7 @@ struct AppSheetContent: View {
         case .changeCover(let id): ChangeTrackCoverSheet(trackID: id)
         case .moveFolderItem(let type, let id): MoveToFolderSheet(target: .item(type: type, id: id))
         case .moveFolder(let id): MoveToFolderSheet(target: .folder(id: id))
+        case .moveLocalTrack(let id): MoveToLocalFolderSheet(trackID: id)
         case .addSongs(let destination): AddSongsSheet(destination: destination)
         case .queue: QueueView()
         case .settings: SettingsView()

@@ -166,6 +166,100 @@ final class LibraryService {
         save()
     }
 
+    // MARK: - Deleting files of linked folders
+
+    /// Deletes the real files of linked songs from their folder (trash when the location has one) and removes
+    /// the songs from the library. Songs that are not linked are ignored. Returns how many files were deleted.
+    @discardableResult
+    func deleteLinkedFiles(_ list: [Track]) -> Int {
+        var removed: [Track] = []
+        for track in list where track.isLinked {
+            let url = track.fileURL
+            var done = false
+            var error: NSError?
+            NSFileCoordinator().coordinate(writingItemAt: url, options: .forDeleting, error: &error) { target in
+                if (try? FileManager.default.trashItem(at: target, resultingItemURL: nil)) != nil {
+                    done = true
+                } else {
+                    done = (try? FileManager.default.removeItem(at: target)) != nil
+                }
+            }
+            if done, error == nil { removed.append(track) }
+        }
+        // The files are gone, so there is nothing to keep out of future syncs.
+        delete(removed, rememberRemoval: false)
+        return removed.count
+    }
+
+    // MARK: - Moving files inside linked folders
+
+    /// Sub-folders of `directory` (relative to the linked folder, "" for its root), empty ones included.
+    func localDirectories(inLinkedFolder id: UUID, under directory: String) -> [String] {
+        guard let root = LinkedFolderAccess.shared.rootURL(for: id) else { return [] }
+        let base = directory.isEmpty ? root : root.appendingPathComponent(directory, isDirectory: true)
+        let urls = (try? FileManager.default.contentsOfDirectory(
+            at: base, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles, .skipsPackageDescendants]
+        )) ?? []
+        return urls
+            .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true }
+            .map(\.lastPathComponent)
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    /// Creates a real folder inside a linked folder. Returns false if the name is invalid or taken.
+    @discardableResult
+    func createLocalDirectory(named name: String, under directory: String, inLinkedFolder id: UUID) -> Bool {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, !clean.contains("/"), !clean.contains(":"), !clean.hasPrefix("."),
+              let root = LinkedFolderAccess.shared.rootURL(for: id) else { return false }
+        let base = directory.isEmpty ? root : root.appendingPathComponent(directory, isDirectory: true)
+        let target = base.appendingPathComponent(clean, isDirectory: true)
+        guard !FileManager.default.fileExists(atPath: target.path) else { return false }
+        var done = false
+        var error: NSError?
+        NSFileCoordinator().coordinate(writingItemAt: target, options: [], error: &error) { url in
+            done = (try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)) != nil
+        }
+        return done && error == nil
+    }
+
+    /// Same move, with the destination given as a source path such as "Music/Bachata" (as shown in Local).
+    /// Fails when the folder belongs to a different linked folder than the song.
+    @discardableResult
+    func moveLinkedTrack(_ track: Track, toSourcePath path: String) -> Bool {
+        let parts = path.split(separator: "/").map(String.init)
+        guard let rootName = parts.first, track.sourceFolder.split(separator: "/").first.map(String.init) == rootName else { return false }
+        return moveLinkedTrack(track, toDirectory: parts.dropFirst().joined(separator: "/"))
+    }
+
+    /// Moves the real file of a linked song into another folder of the same linked folder.
+    /// Other devices see it as moved by their sync; here the song keeps its tags, playlists and favorite.
+    @discardableResult
+    func moveLinkedTrack(_ track: Track, toDirectory directory: String) -> Bool {
+        guard let id = track.linkedFolderID,
+              let root = LinkedFolderAccess.shared.rootURL(for: id),
+              let folder = (try? context.fetch(FetchDescriptor<LinkedFolder>()))?.first(where: { $0.id == id }) else { return false }
+        let source = track.fileURL
+        let fileName = source.lastPathComponent
+        let base = directory.isEmpty ? root : root.appendingPathComponent(directory, isDirectory: true)
+        let destination = base.appendingPathComponent(fileName)
+        guard source.path != destination.path, !FileManager.default.fileExists(atPath: destination.path) else { return false }
+
+        var moved = false
+        var error: NSError?
+        NSFileCoordinator().coordinate(writingItemAt: source, options: .forMoving,
+                                       writingItemAt: destination, options: .forReplacing, error: &error) { from, to in
+            moved = (try? FileManager.default.moveItem(at: from, to: to)) != nil
+        }
+        guard moved, error == nil else { return false }
+
+        track.relativeFilePath = directory.isEmpty ? fileName : "\(directory)/\(fileName)"
+        track.sourceFolder = directory.isEmpty ? folder.name : "\(folder.name)/\(directory)"
+        track.folderPosition = 0
+        save()
+        return true
+    }
+
     // MARK: - Linked folders
 
     func linkedFolders() -> [LinkedFolderInfo] {

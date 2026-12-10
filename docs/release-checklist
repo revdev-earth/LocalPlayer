@@ -1,0 +1,32 @@
+# Release Checklist
+
+## Before submitting
+
+- [ ] App icon (`AppIcon`, 1024×1024) in `Assets.xcassets`.
+- [x] Privacy manifest `PrivacyInfo.xcprivacy` (UserDefaults, no tracking, no collected data).
+- [ ] App Store privacy answers: data not collected.
+- [ ] Version and build number (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`), display name.
+- [ ] Build in Release and archive without warnings that matter.
+
+## Verify on a real iPhone
+
+- [ ] Link a folder, play, background and lock-screen playback, AirPods controls.
+- [ ] Sync: add/remove files from another device and reopen the app or "Sync now".
+- [ ] Folder with sub-folders: Local tree, expand, play, custom order per folder.
+- [ ] Reorder (long press and drag) in playlists, albums, favorites, All songs and local folders.
+- [ ] Drag a song to a folder, "Move to another folder", create a folder while moving.
+- [ ] Delete file from folder (trash vs permanent) and its confirmation.
+- [ ] Cover swipe in the full player; lock-screen text after next/previous and automatic advance.
+- [ ] Queue: tap an upcoming song, skipped songs follow.
+- [ ] Large libraries and big folders (performance of Local).
+- [ ] Languages: Spanish, German, English.
+
+## Known limits
+
+- Songs moved or renamed outside the app count as new songs (lose playlists, tags and favorites).
+- Already-copied songs are not converted to linked ones.
+- Sync runs on launch, when the app becomes active and on demand; not continuously.
+- System reorder and drag-to-folder need iOS 27; earlier systems use the drag handle and the move menu. The fallback paths are untested.
+- "Designed for iPhone" on Mac: user-selected files are read-only (`ENABLE_USER_SELECTED_FILES`), so moving or deleting would fail there.
+- No automated tests yet (candidates: queue, relative paths, reorder).
+- Unused code: `LocalFolderView` and the `localFolder` / `sourceFolder` level screens.

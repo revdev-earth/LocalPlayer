@@ -7,6 +7,10 @@ struct FullPlayerView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var tint: Color?
+    @State private var coverOffset: CGFloat = 0
+
+    /// Horizontal distance (points) of a swipe on the cover that changes the song.
+    private let swipeDistance: CGFloat = 70
 
     var body: some View {
         let player = services.player
@@ -22,9 +26,15 @@ struct FullPlayerView: View {
                         .padding(.horizontal, AppSpacing.xLarge)
                         .scaleEffect(player.isPlaying ? 1 : 0.92)
                         .animation(.spring(duration: 0.4), value: player.isPlaying)
+                        .offset(x: coverOffset)
+                        // Swipe the cover left for the next song, right for the previous one.
+                        .simultaneousGesture(coverSwipe)
 
                     Spacer(minLength: AppSpacing.medium)
                     titleRow(track: track)
+                        // The text travels with the cover while it is swiped, and fades a little.
+                        .offset(x: coverOffset)
+                        .opacity(1 - min(abs(coverOffset) / 300, 0.5))
                     PlayerProgressSection()
                     controls
                     SystemVolumeView()
@@ -45,6 +55,24 @@ struct FullPlayerView: View {
                     if value.translation.height > 120 { dismiss() }
                 }
         )
+    }
+
+    private var coverSwipe: some Gesture {
+        DragGesture(minimumDistance: 20)
+            .onChanged { value in
+                guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                coverOffset = value.translation.width * 0.5
+            }
+            .onEnded { value in
+                defer { withAnimation(AppTheme.animation) { coverOffset = 0 } }
+                guard abs(value.translation.width) > abs(value.translation.height),
+                      abs(value.translation.width) > swipeDistance else { return }
+                if value.translation.width < 0 {
+                    services.player.next()
+                } else {
+                    services.player.skipToPreviousTrack()
+                }
+            }
     }
 
     // MARK: - Sections

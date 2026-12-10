@@ -71,7 +71,11 @@ struct CollectionDetailView: View {
 
     private func list(_ content: CollectionContent) -> some View {
         List(selection: $selection) {
-            headerRow(content)
+            if usesCompactHeader {
+                compactHeaderRow
+            } else {
+                headerRow(content)
+            }
             if displayed.isEmpty {
                 emptyState
                     .listRowBackground(Color.clear)
@@ -81,8 +85,46 @@ struct CollectionDetailView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .background(alignment: .top) { gradientBackground }
+        .background(alignment: .top) {
+            if !usesCompactHeader { gradientBackground }
+        }
         .modifier(SystemReorder(onMove: applyReorder))
+    }
+
+    /// "All songs" is the whole library, not an album: no cover, just the actions and the list.
+    private var usesCompactHeader: Bool { route == .allSongs }
+
+    private var compactHeaderRow: some View {
+        HStack(spacing: AppSpacing.small) {
+            PrimaryPlayButton(isPlaying: isPlayingThisCollection, size: 44, action: togglePlay)
+            Button { start(at: nil, shuffle: true) } label: {
+                Image(systemName: "shuffle")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(AppColors.textSecondary)
+                    .frame(width: AppSize.minTouch, height: AppSize.minTouch)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Shuffle play")
+            Menu {
+                optionsMenu
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(AppColors.textSecondary)
+                    .frame(width: AppSize.minTouch, height: AppSize.minTouch)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("More options")
+            Spacer()
+            infoText
+                .appFont(.secondary)
+                .foregroundStyle(AppColors.textSecondary)
+        }
+        .padding(.horizontal, AppSpacing.margin)
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
     }
 
     private var gradientBackground: some View {

@@ -9,6 +9,8 @@
 - Let the user see the space used by the music library.
 - Songs, covers, tags, favorites and collections persist after restarting the app.
 - Clearly explain permanent file deletion and its consequences.
+- Linked folders: the app keeps access to folders the user chose (security-scoped bookmarks) and, only when the user asks, moves or deletes files inside them. Deleting says that synced devices are affected.
+- `PrivacyInfo.xcprivacy` declares no tracking and no collected data, and the only required-reason API in use: `UserDefaults` (`CA92.1`, preferences for sort, view and language through `@AppStorage`). Re-check it if file timestamp, disk space or boot time APIs are added; the Xcode Privacy Report (Product → Archive → Generate Privacy Report) lists what the build uses.
 
 ## Settings
 

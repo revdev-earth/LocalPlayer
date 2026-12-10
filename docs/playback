@@ -18,6 +18,8 @@ Play, pause, next, previous, seek forward/back, interactive progress bar, total 
 
 Lock screen, Control Center, AirPods, Bluetooth headphones, wired headphones, Bluetooth speakers, AirPlay, iPhone silent mode.
 
+Lock screen information (title, artist, cover, progress, play state) is republished on every song change and whenever the app leaves the foreground (`NowPlayingService`, `refreshNowPlaying`), and the playback state is set explicitly.
+
 Handle calls, audio interruptions, headphone disconnection and output route changes. Pause when headphones are disconnected so audio does not unexpectedly continue on the speaker.
 
 ## Queue

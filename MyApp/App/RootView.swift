@@ -51,6 +51,7 @@ struct RootView: View {
             if phase == .active {
                 services.importer.syncLinkedFolders()
             } else {
+                services.player.refreshNowPlaying()
                 services.player.persistState()
             }
         }
