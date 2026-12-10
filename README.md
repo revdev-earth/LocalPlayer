@@ -1,53 +1,57 @@
 # Local Player
 
-Reproductor de música local para iPhone, hecho con SwiftUI y SwiftData. Funciona sin cuentas, sin anuncios y sin conexión.
+Local music player for iPhone, built with SwiftUI and SwiftData. No accounts, no ads, and it works offline.
 
-## Qué hace
+## Features
 
-- **Biblioteca** con filtros: Todo, Local, Playlists, Álbumes, Artistas y Etiquetas, en lista o cuadrícula.
-- **Carpetas enlazadas (Local):** enlaza una carpeta de Archivos y la app reproduce las canciones donde están, sin copiarlas. Se despliega como árbol en la misma pantalla y se sincroniza al abrir la app.
-- **Playlists, álbumes personalizados, favoritos, carpetas virtuales y etiquetas.**
-- **Orden personalizado** por colección: arrastra una canción (mantén pulsada la fila) y su posición se recuerda.
-- **Reproductor** con cola editable, aleatorio, repetición, controles de pantalla de bloqueo y restauración de sesión.
-- **Metadatos y portadas** editables, con restauración de los originales.
-- Español, alemán e inglés.
+- **Library** with filters: All, Local, Playlists, Albums, Artists and Tags, as a list or a grid.
+- **Linked folders (Local):** link a folder from Files and the app plays the songs where they are, without copying them. It expands as a tree on the same screen and syncs when the app opens.
+- **Playlists, custom albums, favorites, virtual folders and tags.**
+- **Custom order** per collection: drag a song (press and hold the row) and its position is remembered.
+- **Player** with an editable queue, shuffle, repeat, lock screen controls and session restore.
+- Editable **metadata and covers**, with the option to restore the originals.
+- English, German and Spanish.
 
-## Requisitos
+## Requirements
 
-- Xcode 27 o superior.
-- iPhone con iOS 17 o superior. El reordenamiento nativo requiere iOS 27; en versiones anteriores se muestra un asa de arrastre.
+- Xcode 27 or later.
+- iPhone with iOS 17 or later. Native reordering requires iOS 27; earlier versions show a drag handle.
 
-## Estructura
+## Structure
 
 ```text
 LocalPlayer/
-├── App/          composición, rutas, estado de UI
-├── Core/         audio, importación, metadatos, almacenamiento
-├── DesignSystem/ colores, tipografía, componentes
-├── Features/     pantallas (Library, Collections, Folders, Player, Queue, Settings…)
-├── Models/       modelos de SwiftData
-├── Repositories/ acceso a datos con caché
-├── Services/     lógica de biblioteca, playlists, álbumes, carpetas, etiquetas
+├── App/          composition, routes, UI state
+├── Core/         audio, import, metadata, storage
+├── DesignSystem/ colors, typography, components
+├── Features/     screens (Library, Collections, Folders, Player, Queue, Settings…)
+├── Models/       SwiftData models
+├── Repositories/ cached data access
+├── Services/     library, playlist, album, folder and tag logic
 └── Resources/    Localizable.xcstrings
-docs/             documentación funcional y técnica (empieza por docs/index)
+docs/             functional and technical documentation (start with docs/index)
 ```
 
-## Probar con una carpeta sincronizada
+## Trying it with a synced folder
 
-1. Sincroniza tu música en el iPhone con una app de sincronización (por ejemplo, un cliente de Syncthing) hasta que la carpeta sea visible en Archivos.
-2. En la app: Biblioteca vacía o menú "+" → **Enlazar carpeta de música**, y elige esa carpeta.
-3. Mira las carpetas en la pestaña **Local**. Los cambios hechos desde otros dispositivos se recogen al abrir la app o con "Sincronizar ahora".
+1. Sync your music to the iPhone with a sync app (for example, a Syncthing client) until the folder is visible in Files.
+2. In the app: on the empty Library or in the "+" menu, tap **Link music folder** and pick that folder.
+3. Browse the folders in the **Local** tab. Changes made from other devices are picked up when you open the app or with "Sync now".
 
-Ten en cuenta que mover o borrar archivos desde la app actúa sobre la carpeta real, y por tanto sobre los dispositivos que la sincronizan.
+Moving or deleting files from the app acts on the real folder, and therefore on every device that syncs it.
 
-## Documentación
+## Documentation
 
-Toda la información de la app está en [`docs/`](docs/index): visión general, importación y carpetas enlazadas, biblioteca, reproducción, modelo de datos y decisiones técnicas.
+All the information about the app is in [`docs/`](docs/index): overview, importing and linked folders, library, playback, data model and technical decisions.
 
-## Licencia
+## Contributing
+
+Ideas, bug reports and pull requests are welcome. Please keep pull requests small, one thing at a time. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
 
 Copyright © Local Player contributors.
 
-Este proyecto se distribuye bajo la [Mozilla Public License 2.0](LICENSE). Puedes usar, copiar y modificar el código libremente, también en proyectos propios o comerciales. Si modificas archivos de este proyecto y distribuyes el resultado, debes publicar el código fuente de esas modificaciones bajo la misma licencia. Los archivos nuevos que añadas pueden tener otra licencia.
+This project is distributed under the [Mozilla Public License 2.0](LICENSE). You can use, copy and modify the code freely, including in your own or commercial projects. If you modify files from this project and distribute the result, you must publish the source code of those modifications under the same license. New files you add can use a different license.
 
-El nombre y el ícono de la app no están cubiertos por la licencia.
+The app name and icon are not covered by the license.

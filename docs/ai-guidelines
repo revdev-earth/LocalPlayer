@@ -12,4 +12,4 @@
 - Verify each implementation by building and testing when the environment allows.
 - Do not mark a feature as done until it is implemented and verified.
 - Keep the visual design ready to receive the final graphic references.
-- Code, identifiers, comments and documentation are written in English.
+- Code, identifiers, comments, documentation and commit messages are written in English.
