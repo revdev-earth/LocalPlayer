@@ -50,8 +50,9 @@ struct RootView: View {
         .importFlow()
         .appScreenBackground()
         .onChange(of: scenePhase) { _, phase in
+            services.player.setBackground(phase != .active)
             if phase == .active {
-                services.importer.syncLinkedFolders()
+                services.importer.syncLinkedFolders(automatic: true)
             } else {
                 services.player.refreshNowPlaying()
                 services.player.persistState()

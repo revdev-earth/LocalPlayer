@@ -18,6 +18,8 @@ nonisolated struct EqualizerSettings: Equatable, Sendable {
 nonisolated struct Biquad {
     var b0: Float = 1, b1: Float = 0, b2: Float = 0, a1: Float = 0, a2: Float = 0
 
+    var isIdentity: Bool { b0 == 1 && b1 == 0 && b2 == 0 && a1 == 0 && a2 == 0 }
+
     static func peaking(frequency: Double, sampleRate: Double, gain: Double, q: Double = 1.41) -> Biquad {
         guard gain != 0, frequency < sampleRate * 0.45 else { return Biquad() }
         let a = pow(10, gain / 40)
@@ -56,6 +58,9 @@ nonisolated struct EqualizerDSP {
 
     private var filters = [Biquad](repeating: Biquad(), count: EqualizerDSP.filterCount)
     private var state: [SIMD2<Float>]
+    /// Slots of the filters that change the sound; the others are skipped.
+    private var activeSlots = [Int](repeating: 0, count: EqualizerDSP.filterCount)
+    private var activeCount = 0
     private let channels: Int
     private(set) var isActive = false
     private var preamp: Float = 1
@@ -75,13 +80,26 @@ nonisolated struct EqualizerDSP {
         filters[EqualizerDSP.filterCount - 1] = .lowShelf(
             frequency: EqualizerDSP.subwooferFrequency, sampleRate: sampleRate,
             gain: Double(settings.subwoofer * EqualizerDSP.subwooferMaxGain))
+
+        activeCount = 0
+        for slot in 0..<EqualizerDSP.filterCount {
+            if filters[slot].isIdentity {
+                // A filter that comes back later must not start from stale memory.
+                for channel in 0..<channels { state[channel * EqualizerDSP.filterCount + slot] = .zero }
+            } else {
+                activeSlots[activeCount] = slot
+                activeCount += 1
+            }
+        }
     }
 
     /// Filters `count` samples of one channel in place. `step` is 2 or more for interleaved audio.
     mutating func process(_ samples: UnsafeMutablePointer<Float>, count: Int, step: Int, channel: Int) {
         guard isActive, channel < channels else { return }
         for i in 0..<count { samples[i * step] *= preamp }
-        for (index, f) in filters.enumerated() {
+        for k in 0..<activeCount {
+            let index = activeSlots[k]
+            let f = filters[index]
             var z = state[channel * EqualizerDSP.filterCount + index]
             for i in 0..<count {
                 let x = samples[i * step]

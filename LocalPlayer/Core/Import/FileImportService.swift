@@ -14,6 +14,9 @@ final class FileImportService {
     /// Called with songs whose file disappeared from a linked folder.
     var onLinkedFilesMissing: @MainActor ([Track]) -> Void = { _ in }
     private var isSyncing = false
+    private var lastSync: Date?
+    /// Minimum time between the automatic syncs that run whenever the app becomes active.
+    private static let autoSyncInterval: TimeInterval = 10 * 60
 
     init(context: ModelContext, storage: StorageService = .shared) {
         self.context = context
@@ -116,6 +119,12 @@ final class FileImportService {
 
     /// Path of a file inside `root` ("Sub/song.mp3"), independent of symlinks like /private/var.
     private static func relativePath(of file: URL, root: URL) -> String {
+        // Files listed under `root` share its path, so no symlink lookups are needed.
+        let rawRoot = root.pathComponents
+        let rawFile = file.pathComponents
+        if rawFile.count > rawRoot.count, rawFile.starts(with: rawRoot) {
+            return rawFile.dropFirst(rawRoot.count).joined(separator: "/")
+        }
         let rootParts = root.resolvingSymlinksInPath().pathComponents
         let fileParts = file.resolvingSymlinksInPath().pathComponents
         guard fileParts.starts(with: rootParts) else { return file.lastPathComponent }
@@ -144,11 +153,14 @@ final class FileImportService {
 
     /// Reopens every linked folder, adds songs that appeared and drops songs whose file is gone.
     /// Runs silently (no progress card) at launch and whenever the app becomes active.
-    func syncLinkedFolders() {
+    /// `automatic` syncs are skipped when one ran recently; manual ones always run.
+    func syncLinkedFolders(automatic: Bool = false) {
         guard !session.isRunning, !isSyncing else { return }
+        if automatic, let lastSync, Date().timeIntervalSince(lastSync) < Self.autoSyncInterval { return }
         isSyncing = true
         Task { [weak self] in
             await self?.runSync()
+            self?.lastSync = .now
             self?.isSyncing = false
         }
     }
@@ -176,7 +188,7 @@ final class FileImportService {
                 guard !known.contains(relative), !excluded.contains(relative) else { continue }
                 known.insert(relative)
                 if case .imported(let draft) = await ImportProcessor.prepareLinked(file: file, relativePath: relative, folderID: folderID, storage: storage) {
-                    insert(draft, sourceFolder: Self.sourceFolder(of: file, root: root), linkedFolderID: folderID)
+                    insert(draft, sourceFolder: Self.sourceFolder(of: file, root: root, rootIsDirectory: true), linkedFolderID: folderID)
                     changed = true
                 }
             }
@@ -201,11 +213,16 @@ final class FileImportService {
     }
 
     /// "Root/Sub" for a file found inside a picked folder; empty when the song was picked on its own.
-    private static func sourceFolder(of file: URL, root: URL) -> String {
-        let rootParts = root.resolvingSymlinksInPath().pathComponents
-        let folderParts = file.resolvingSymlinksInPath().deletingLastPathComponent().pathComponents
-        guard folderParts.count >= rootParts.count, folderParts.starts(with: rootParts),
-              (try? root.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else { return "" }
+    private static func sourceFolder(of file: URL, root: URL, rootIsDirectory: Bool? = nil) -> String {
+        let isDirectory = rootIsDirectory ?? ((try? root.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true)
+        guard isDirectory else { return "" }
+        var rootParts = root.pathComponents
+        var folderParts = file.deletingLastPathComponent().pathComponents
+        if !folderParts.starts(with: rootParts) {
+            rootParts = root.resolvingSymlinksInPath().pathComponents
+            folderParts = file.resolvingSymlinksInPath().deletingLastPathComponent().pathComponents
+        }
+        guard folderParts.count >= rootParts.count, folderParts.starts(with: rootParts) else { return "" }
         return ([rootParts.last].compactMap { $0 } + folderParts.dropFirst(rootParts.count)).joined(separator: "/")
     }
 

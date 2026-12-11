@@ -12,6 +12,7 @@ final class Equalizer {
             guard settings != oldValue else { return }
             shared.update(settings)
             save()
+            updateTap()
         }
     }
 
@@ -21,6 +22,7 @@ final class Equalizer {
     }
 
     @ObservationIgnored private let shared: SharedEqualizerSettings
+    @ObservationIgnored private weak var currentItem: AVPlayerItem?
 
     init() {
         let defaults = UserDefaults.standard
@@ -65,11 +67,27 @@ final class Equalizer {
         customPresets.removeAll { $0.id == preset.id }
     }
 
-    /// Routes the audio of `item` through the equalizer.
+    /// The tap only exists while the equalizer changes the sound. Without it the system
+    /// plays the file by its own path and the app does no per-sample work.
+    private var needsTap: Bool { settings.isEnabled && !settings.isFlat }
+
+    /// Routes the audio of `item` through the equalizer when it has an effect.
     func attach(to item: AVPlayerItem) {
+        currentItem = item
+        updateTap()
+    }
+
+    private func updateTap() {
+        guard let item = currentItem else { return }
+        guard needsTap else {
+            if item.audioMix != nil { item.audioMix = nil }
+            return
+        }
+        guard item.audioMix == nil else { return }
         let shared = shared
         Task {
             guard let track = try? await item.asset.loadTracks(withMediaType: .audio).first,
+                  needsTap, item.audioMix == nil,
                   let tap = EqualizerTap.make(shared) else { return }
             let parameters = AVMutableAudioMixInputParameters(track: track)
             parameters.audioTapProcessor = tap

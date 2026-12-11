@@ -49,6 +49,7 @@ final class AudioPlayerService {
     @ObservationIgnored private var lastTickTime = 0.0
     @ObservationIgnored private var lastPersistedPosition = 0.0
     @ObservationIgnored private var sessionTrack: Track?
+    @ObservationIgnored private var cachedState: PlaybackState?
 
     /// Called after play counts or history changed so lists can refresh.
     @ObservationIgnored var onLibraryChanged: @MainActor () -> Void = {}
@@ -64,9 +65,24 @@ final class AudioPlayerService {
         audioSession.onInterruptionEnded = { [weak self] shouldResume in self?.handleInterruptionEnded(shouldResume) }
         audioSession.onOutputDisconnected = { [weak self] in self?.pause() }
 
-        // The observer lives as long as the app: this service is a singleton.
+        installTimeObserver(interval: Self.foregroundTickInterval)
+    }
+
+    /// Seconds between time updates while the screen is visible / while the app is in the background.
+    private static let foregroundTickInterval = 0.5
+    private static let backgroundTickInterval = 1.0
+    /// Seconds of playback between saves of the position.
+    private static let positionSaveInterval = 30.0
+
+    /// Updates less often when nothing on screen shows the time, so the CPU wakes up half as much.
+    func setBackground(_ isBackground: Bool) {
+        installTimeObserver(interval: isBackground ? Self.backgroundTickInterval : Self.foregroundTickInterval)
+    }
+
+    private func installTimeObserver(interval: Double) {
+        if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = player.addPeriodicTimeObserver(
-            forInterval: CMTime(seconds: 0.5, preferredTimescale: 600),
+            forInterval: CMTime(seconds: interval, preferredTimescale: 600),
             queue: .main
         ) { [weak self] time in
             MainActor.assumeIsolated { self?.tick(time.seconds) }
@@ -327,7 +343,7 @@ final class AudioPlayerService {
            abs(duration - clock.duration) > 0.5 {
             clock.duration = duration
         }
-        if isPlaying, abs(seconds - lastPersistedPosition) >= 10 {
+        if isPlaying, abs(seconds - lastPersistedPosition) >= Self.positionSaveInterval {
             lastPersistedPosition = seconds
             persistPosition()
         }
@@ -383,9 +399,14 @@ final class AudioPlayerService {
     }
 
     private func stateRow() -> PlaybackState {
-        if let existing = try? context.fetch(FetchDescriptor<PlaybackState>()).first { return existing }
+        if let cachedState { return cachedState }
+        if let existing = try? context.fetch(FetchDescriptor<PlaybackState>()).first {
+            cachedState = existing
+            return existing
+        }
         let state = PlaybackState()
         context.insert(state)
+        cachedState = state
         return state
     }
 
