@@ -56,7 +56,6 @@ final class LibraryService {
     private let context: ModelContext
     private let tracks: TrackRepository
     private let collections: CollectionTrackRepository
-    private let tags: TagService
     private let history: HistoryService
     private let artwork: ArtworkService
     private let imageCache: ImageCacheService
@@ -73,13 +72,12 @@ final class LibraryService {
     private var sourceFolderIndex: [SourceFolderSummary] = []
 
     init(context: ModelContext, tracks: TrackRepository, collections: CollectionTrackRepository,
-         tags: TagService, history: HistoryService, artwork: ArtworkService,
+         history: HistoryService, artwork: ArtworkService,
          imageCache: ImageCacheService = .shared, storage: StorageService = .shared,
          revision: LibraryRevision) {
         self.context = context
         self.tracks = tracks
         self.collections = collections
-        self.tags = tags
         self.history = history
         self.artwork = artwork
         self.imageCache = imageCache
@@ -132,7 +130,7 @@ final class LibraryService {
     // MARK: - Deleting
 
     /// Removes songs: audio file (only when it was copied; linked files are never touched),
-    /// covers, collection entries, tags and history.
+    /// covers, collection entries and history.
     /// `rememberRemoval` keeps linked songs from coming back when their folder is synced again.
     func delete(_ list: [Track], rememberRemoval: Bool = true) {
         if rememberRemoval {
@@ -146,7 +144,6 @@ final class LibraryService {
             let id = track.id
             onTrackDeleted(id)
             collections.deleteAll(forTrackID: id)
-            tags.removeLinks(forTrackID: id)
             history.removeEntries(forTrackID: id)
             if !track.isLinked { storage.deleteFile(relativePath: track.relativeFilePath) }
             artwork.delete(path: track.originalArtworkPath)
@@ -157,7 +154,7 @@ final class LibraryService {
     }
 
     /// Removes every imported song and forgets every linked folder. Original files are never touched.
-    /// Playlists, albums, folders and tags stay (empty).
+    /// Playlists, albums and folders stay (empty).
     func removeAllImported() {
         delete(tracks.all(), rememberRemoval: false)
         for folder in (try? context.fetch(FetchDescriptor<LinkedFolder>())) ?? [] {
@@ -233,7 +230,7 @@ final class LibraryService {
     }
 
     /// Moves the real file of a linked song into another folder of the same linked folder.
-    /// Other devices see it as moved by their sync; here the song keeps its tags, playlists and favorite.
+    /// Other devices see it as moved by their sync; here the song keeps its playlists and favorite.
     @discardableResult
     func moveLinkedTrack(_ track: Track, toDirectory directory: String) -> Bool {
         guard let id = track.linkedFolderID,

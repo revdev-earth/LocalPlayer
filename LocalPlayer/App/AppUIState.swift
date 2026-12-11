@@ -6,11 +6,8 @@ enum AppSheet: Identifiable {
     case newPlaylist(trackIDs: [UUID])
     case newAlbum(trackIDs: [UUID])
     case newFolder(parentID: UUID?)
-    case newTag
-    case editTag(id: UUID)
     case addToPlaylist(trackIDs: [UUID])
     case addToAlbum(trackIDs: [UUID])
-    case editTags(trackIDs: [UUID])
     case editMetadata(trackID: UUID)
     case fileInfo(trackID: UUID)
     case changeCover(trackID: UUID)
@@ -29,11 +26,8 @@ enum AppSheet: Identifiable {
         case .newPlaylist: "newPlaylist"
         case .newAlbum: "newAlbum"
         case .newFolder(let parent): "newFolder-\(parent?.uuidString ?? "root")"
-        case .newTag: "newTag"
-        case .editTag(let id): "editTag-\(id)"
         case .addToPlaylist: "addToPlaylist"
         case .addToAlbum: "addToAlbum"
-        case .editTags: "editTags"
         case .editMetadata(let id): "editMetadata-\(id)"
         case .fileInfo(let id): "fileInfo-\(id)"
         case .changeCover(let id): "changeCover-\(id)"
@@ -77,7 +71,6 @@ enum PendingDeletion: Identifiable {
     case playlist(UUID)
     case album(UUID)
     case folder(UUID)
-    case tag(UUID)
 
     var id: String {
         switch self {
@@ -86,7 +79,6 @@ enum PendingDeletion: Identifiable {
         case .playlist(let id): "playlist-\(id)"
         case .album(let id): "album-\(id)"
         case .folder(let id): "folder-\(id)"
-        case .tag(let id): "tag-\(id)"
         }
     }
 }

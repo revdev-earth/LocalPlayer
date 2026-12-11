@@ -69,7 +69,7 @@ struct MiniPlayerView: View {
             .offset(x: dragOffset)
             .contentShape(Rectangle())
             .onTapGesture { ui.isPlayerPresented = true }
-            // Swipe left for the next song, right for the previous one.
+            // Swipe left for the next song, right for the previous one, up to open the full player.
             .simultaneousGesture(
                 DragGesture(minimumDistance: 20)
                     .onChanged { value in
@@ -79,7 +79,13 @@ struct MiniPlayerView: View {
                     }
                     .onEnded { value in
                         defer { withAnimation(AppTheme.animation) { dragOffset = 0 } }
-                        guard scrubFraction == nil, isHorizontal(value), abs(value.translation.width) > swipeDistance else { return }
+                        guard scrubFraction == nil else { return }
+                        // Swipe up opens the full player, like tapping the card.
+                        if !isHorizontal(value), value.translation.height < -swipeDistance {
+                            ui.isPlayerPresented = true
+                            return
+                        }
+                        guard isHorizontal(value), abs(value.translation.width) > swipeDistance else { return }
                         if value.translation.width < 0 { player.next() } else { player.skipToPreviousTrack() }
                     }
             )
@@ -98,7 +104,8 @@ struct MiniPlayerView: View {
     }
 }
 
-/// Progress line that can be dragged in place. Its touch area is a band taller than the line
+/// Progress line that can be dragged in place after holding it for a moment, so a stray tap
+/// next to the bottom bar never moves the song. Its touch area is a band taller than the line
 /// so it is easy to catch, and it reads the clock itself so only this view refreshes while playing.
 private struct MiniProgressBar: View {
     let clock: PlaybackClock
@@ -107,6 +114,14 @@ private struct MiniProgressBar: View {
 
     /// Height of the band that catches the finger, measured up from the bottom edge of the card.
     private let touchHeight: CGFloat = 22
+    /// How long the finger has to rest on the band before it can move the song.
+    private let holdDuration: Double = 0.25
+    /// Movement (points) after the hold that counts as dragging.
+    private let dragThreshold: CGFloat = 4
+
+    /// True from the end of the hold until the finger lifts or the system cancels the touch.
+    @GestureState private var isHolding = false
+    @State private var hasDragged = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -143,17 +158,34 @@ private struct MiniProgressBar: View {
             }
             .padding(.bottom, 2)
             .contentShape(Rectangle())
-            // High priority so the touch never opens the full player or reaches the song swipe.
-            .highPriorityGesture(
-                DragGesture(minimumDistance: 0)
+            // A plain tap fails the hold and reaches the card, which opens the full player.
+            .gesture(
+                LongPressGesture(minimumDuration: holdDuration)
+                    .sequenced(before: DragGesture(minimumDistance: 0))
+                    .updating($isHolding) { value, state, _ in
+                        if case .second = value { state = true }
+                    }
                     .onChanged { value in
-                        scrubFraction = min(max(value.location.x / width, 0), 1)
+                        guard case .second(true, let drag) = value else { return }
+                        if let drag, hasDragged || abs(drag.translation.width) > dragThreshold {
+                            hasDragged = true
+                            scrubFraction = min(max(drag.location.x / width, 0), 1)
+                        } else {
+                            scrubFraction = clock.progress
+                        }
                     }
                     .onEnded { value in
-                        onSeek(min(max(value.location.x / width, 0), 1))
-                        scrubFraction = nil
+                        // Holding without moving leaves the song where it was.
+                        guard hasDragged, case .second(true, let drag?) = value else { return }
+                        onSeek(min(max(drag.location.x / width, 0), 1))
                     }
             )
+            // Also runs when the gesture is cancelled, where onEnded is not called.
+            .onChange(of: isHolding) { _, holding in
+                guard !holding else { return }
+                scrubFraction = nil
+                hasDragged = false
+            }
             .animation(.easeOut(duration: 0.12), value: isScrubbing)
             .sensoryFeedback(.selection, trigger: isScrubbing)
         }

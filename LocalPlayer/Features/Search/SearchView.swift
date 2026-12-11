@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Search across the whole library. With no query it shows the personal tags as colored cards.
+/// Search across the whole library.
 struct SearchView: View {
     @Environment(AppServices.self) private var services
     @Environment(AppUIState.self) private var ui
@@ -8,8 +8,6 @@ struct SearchView: View {
     @State private var query = ""
     @State private var scope = SearchScope.all
     @State private var results = SearchResults()
-    @State private var tags: [Tag] = []
-    @State private var tagCounts: [UUID: Int] = [:]
 
     private let previewLimit = 5
 
@@ -25,7 +23,7 @@ struct SearchView: View {
                         .appFont(.screenTitle)
                         .foregroundStyle(AppColors.textPrimary)
                         .accessibilityAddTraits(.isHeader)
-                    SearchBar(text: $query, prompt: "Songs, artists, albums, tags…")
+                    SearchBar(text: $query, prompt: "Songs, artists, albums…")
                 }
                 .padding(.horizontal, AppSpacing.margin)
                 .padding(.top, AppSpacing.small)
@@ -36,7 +34,8 @@ struct SearchView: View {
                     if hasQuery {
                         resultsView
                     } else {
-                        tagBrowser
+                        EmptyStateView(systemImage: "magnifyingglass", title: "Search your library")
+                            .padding(.top, AppSpacing.xLarge)
                     }
                 }
                 .scrollDismissesKeyboard(.interactively)
@@ -62,32 +61,6 @@ struct SearchView: View {
             }
             .padding(.horizontal, AppSpacing.margin)
         }
-    }
-
-    // MARK: - Tag browser
-
-    private var tagBrowser: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.medium) {
-            if tags.isEmpty {
-                EmptyStateView(
-                    systemImage: "tag", title: "Browse by your own tags",
-                    message: "Create tags like “Slow”, “Workout” or “Bachata” and they will show up here.",
-                    actionTitle: "Create tag", action: { ui.present(.newTag) }
-                )
-            } else {
-                SectionHeader(title: "Your tags", actionTitle: "Manage", action: nil)
-                ArtworkGrid {
-                    ForEach(tags, id: \.id) { tag in
-                        NavigationLink(value: Route.tag(tag.id)) {
-                            TagCard(name: tag.name, colorHex: tag.color, count: tagCounts[tag.id] ?? 0)
-                        }
-                        .buttonStyle(.plain)
-                        .contextMenu { TagMenuItems(tag: tag) }
-                    }
-                }
-            }
-        }
-        .padding(.vertical, AppSpacing.medium)
     }
 
     // MARK: - Results
@@ -175,23 +148,6 @@ struct SearchView: View {
                         }
                     }
                 }
-                if show(.tags), !results.tags.isEmpty {
-                    section("Tags", for: .tags, count: results.tags.count) {
-                        ForEach(limited(results.tags), id: \.id) { tag in
-                            NavigationLink(value: Route.tag(tag.id)) {
-                                HStack {
-                                    TagChip(name: tag.name, colorHex: tag.color)
-                                    Spacer()
-                                    Text("\(tagCounts[tag.id] ?? 0) songs")
-                                        .appFont(.secondary)
-                                        .foregroundStyle(AppColors.textSecondary)
-                                }
-                                .frame(minHeight: AppSize.minTouch)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
             }
             .padding(.horizontal, AppSpacing.margin)
             .padding(.vertical, AppSpacing.medium)
@@ -231,8 +187,6 @@ struct SearchView: View {
     // MARK: - Loading
 
     private func reload() {
-        tags = services.tags.all()
-        tagCounts = services.tags.trackCounts()
         runSearch()
     }
 

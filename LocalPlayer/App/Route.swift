@@ -12,14 +12,11 @@ nonisolated enum Route: Hashable {
     case originalAlbum(name: String, artist: String)
     case artist(String)
     case genre(String)
-    case tag(UUID)
     case folder(UUID)
     /// Physical folder songs were imported from.
     case sourceFolder(String)
     /// Browser of a linked folder: its sub-folders and songs.
     case localFolder(String)
-    case tags
-    case tagFilter
 
     /// Stable key used to remember the sort order of each screen.
     var storageKey: String {
@@ -32,12 +29,9 @@ nonisolated enum Route: Hashable {
         case .originalAlbum(let name, let artist): "originalAlbum-\(name)-\(artist)"
         case .artist(let name): "artist-\(name)"
         case .genre(let name): "genre-\(name)"
-        case .tag(let id): "tag-\(id)"
         case .folder(let id): "folder-\(id)"
         case .sourceFolder(let path): "sourceFolder-\(path)"
         case .localFolder(let path): "localFolder-\(path)"
-        case .tags: "tags"
-        case .tagFilter: "tagFilter"
         }
     }
 
@@ -56,9 +50,9 @@ nonisolated enum Route: Hashable {
         switch self {
         case .favorites, .playlist, .album: .manual
         case .originalAlbum: .album
-        case .allSongs, .artist, .genre, .tag, .sourceFolder: .alphabetical
+        case .allSongs, .artist, .genre, .sourceFolder: .alphabetical
         case .recentlyAdded: .dateAdded
-        case .folder, .localFolder, .tags, .tagFilter: .alphabetical
+        case .folder, .localFolder: .alphabetical
         }
     }
 }
@@ -70,8 +64,6 @@ struct RouteView: View {
         switch route {
         case .folder(let id): FolderDetailView(folderID: id)
         case .localFolder(let path): LocalFolderView(path: path)
-        case .tags: TagsListView()
-        case .tagFilter: TagFilterView()
         default: CollectionDetailView(route: route)
         }
     }

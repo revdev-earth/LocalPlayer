@@ -8,7 +8,6 @@ nonisolated enum SearchScope: String, CaseIterable, Identifiable, Sendable {
     case playlists
     case folders
     case genres
-    case tags
 
     var id: String { rawValue }
 
@@ -21,7 +20,6 @@ nonisolated enum SearchScope: String, CaseIterable, Identifiable, Sendable {
         case .playlists: "Playlists"
         case .folders: "Folders"
         case .genres: "Genres"
-        case .tags: "Tags"
         }
     }
 }
@@ -34,32 +32,29 @@ struct SearchResults {
     var playlists: [Playlist] = []
     var folders: [Folder] = []
     var genres: [GenreSummary] = []
-    var tags: [Tag] = []
 
     var isEmpty: Bool {
         tracks.isEmpty && artists.isEmpty && albums.isEmpty && customAlbums.isEmpty
-            && playlists.isEmpty && folders.isEmpty && genres.isEmpty && tags.isEmpty
+            && playlists.isEmpty && folders.isEmpty && genres.isEmpty
     }
 }
 
 /// Search that ignores case and accents across songs, artists, albums, playlists,
-/// folders, genres and tags. Songs also match through their tags.
+/// folders and genres.
 final class SearchService {
     private let tracks: TrackRepository
     private let library: LibraryService
     private let playlists: PlaylistService
     private let albums: AlbumService
     private let folders: FolderService
-    private let tags: TagService
 
     init(tracks: TrackRepository, library: LibraryService, playlists: PlaylistService,
-         albums: AlbumService, folders: FolderService, tags: TagService) {
+         albums: AlbumService, folders: FolderService) {
         self.tracks = tracks
         self.library = library
         self.playlists = playlists
         self.albums = albums
         self.folders = folders
-        self.tags = tags
     }
 
     func search(_ query: String) -> SearchResults {
@@ -75,16 +70,8 @@ final class SearchService {
 
         var results = SearchResults()
 
-        results.tags = tags.all().filter { matches($0.name) }
-
-        var trackList = tracks.all().filter { track in
+        let trackList = tracks.all().filter { track in
             tokens.allSatisfy { track.searchKey.contains($0) }
-        }
-        if !results.tags.isEmpty {
-            // Songs reached through a matching tag.
-            let known = Set(trackList.map(\.id))
-            let viaTags = tags.tracks(withTagIDs: Set(results.tags.map(\.id)), matchAll: false)
-            trackList.append(contentsOf: viaTags.filter { !known.contains($0.id) })
         }
         results.tracks = TrackSorter.sort(trackList, by: .alphabetical)
 

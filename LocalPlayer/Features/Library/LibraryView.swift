@@ -260,9 +260,6 @@ struct LibraryView: View {
                 EmptyStateView(systemImage: "folder.badge.plus", title: "No linked folders yet",
                                message: "Show the app where your songs are: link your music folder to see its folders and divisions here.",
                                actionTitle: "Link music folder", action: { ui.importMode = .folder })
-            case .tags:
-                EmptyStateView(systemImage: "tag", title: "No tags yet",
-                               actionTitle: "Create tag", action: { ui.present(.newTag) })
             case .artists, .all:
                 EmptyStateView(systemImage: "music.note", title: "Your library is empty",
                                message: "Show the app where your songs are: link your music folder to get started.",
@@ -273,7 +270,7 @@ struct LibraryView: View {
 
     private func hasMenu(_ item: LibraryItem) -> Bool {
         switch item {
-        case .playlist, .customAlbum, .folder, .tag, .sourceFolder: true
+        case .playlist, .customAlbum, .folder, .sourceFolder: true
         default: false
         }
     }
@@ -284,7 +281,6 @@ struct LibraryView: View {
         case .playlist(let playlist, _, _): PlaylistMenuItems(playlist: playlist)
         case .customAlbum(let album, _, _): AlbumMenuItems(album: album)
         case .folder(let folder, _): FolderMenuItems(folder: folder)
-        case .tag(let tag, _): TagMenuItems(tag: tag)
         case .sourceFolder(let summary):
             Button { services.importer.syncLinkedFolders() } label: {
                 Label("Sync now", systemImage: "arrow.triangle.2.circlepath")
@@ -327,10 +323,6 @@ struct LibraryView: View {
         func artistItems() -> [LibraryItem] {
             services.library.artists().map { .artist($0) }
         }
-        func tagItems() -> [LibraryItem] {
-            let counts = services.tags.trackCounts()
-            return [.tagFilter] + services.tags.all().map { .tag($0, count: counts[$0.id] ?? 0) }
-        }
 
         switch filter {
         case .all:
@@ -345,7 +337,6 @@ struct LibraryView: View {
         case .albums: result = albumItems()
         case .local: result = services.library.linkedRoots().map { .sourceFolder($0) }
         case .artists: result = artistItems()
-        case .tags: result = tagItems()
         }
         items = result
     }

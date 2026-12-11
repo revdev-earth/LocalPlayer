@@ -28,9 +28,6 @@ struct CreateMenuSheet: View {
             row("Create folder", subtitle: "Group playlists and albums", icon: "folder") {
                 ui.presentFromCreateMenu(.newFolder(parentID: nil))
             }
-            row("Create tag", subtitle: "Classify songs your way", icon: "tag") {
-                ui.presentFromCreateMenu(.newTag)
-            }
             Spacer(minLength: 0)
         }
     }

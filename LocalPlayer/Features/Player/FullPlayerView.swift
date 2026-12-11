@@ -9,6 +9,10 @@ struct FullPlayerView: View {
     @State private var tint: Color?
     @State private var coverOffset: CGFloat = 0
     @State private var showsEqualizer = false
+    /// How far the player has been dragged down while minimizing it.
+    @State private var dragOffset: CGFloat = 0
+    @State private var isMinimizeDrag = false
+    @State private var screenHeight: CGFloat = 0
 
     /// Horizontal distance (points) of a swipe on the cover that changes the song.
     private let swipeDistance: CGFloat = 70
@@ -50,12 +54,40 @@ struct FullPlayerView: View {
         .onChange(of: player.hasCurrentTrack) { _, hasTrack in
             if !hasTrack { dismiss() }
         }
-        .gesture(
-            DragGesture(minimumDistance: 30)
-                .onEnded { value in
-                    if value.translation.height > 120 { dismiss() }
+        // The whole player follows the finger while it is dragged down, over the app behind it.
+        .offset(y: dragOffset)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
+        // Simultaneous so it also works over the cover, buttons and sliders.
+        .simultaneousGesture(minimizeDrag)
+    }
+
+    /// Drag down anywhere to minimize. The direction is decided once, at the start of the drag, so
+    /// scrubbing the progress bar or the volume (horizontal) never moves or minimizes the player.
+    private var minimizeDrag: some Gesture {
+        DragGesture(minimumDistance: 20)
+            .onChanged { value in
+                if !isMinimizeDrag {
+                    guard value.translation.height > abs(value.translation.width) * 1.5 else { return }
+                    isMinimizeDrag = true
                 }
-        )
+                dragOffset = max(value.translation.height, 0)
+            }
+            .onEnded { value in
+                guard isMinimizeDrag else { return }
+                isMinimizeDrag = false
+                // Far enough, or thrown downward fast enough.
+                if value.translation.height > 140 || value.predictedEndTranslation.height > 400 {
+                    // Slide the rest of the way off screen, then dismiss without a second animation.
+                    withAnimation(.easeOut(duration: 0.22)) { dragOffset = max(screenHeight, 800) } completion: {
+                        var transaction = Transaction()
+                        transaction.disablesAnimations = true
+                        withTransaction(transaction) { dismiss() }
+                    }
+                } else {
+                    // No bounce: overshooting past the top edge would open a gap above the player.
+                    withAnimation(.spring(duration: 0.3, bounce: 0)) { dragOffset = 0 }
+                }
+            }
     }
 
     private var coverSwipe: some Gesture {
@@ -84,6 +116,9 @@ struct FullPlayerView: View {
             startPoint: .top, endPoint: .center
         )
         .background(AppColors.background)
+        // Rounded only while dragging, and before ignoresSafeArea so the fill still reaches the
+        // very top. Clipping the whole screen would cut it at the safe area and show the page behind.
+        .clipShape(RoundedRectangle(cornerRadius: min(dragOffset, 36), style: .continuous))
         .ignoresSafeArea()
         .animation(AppTheme.animation, value: tint)
     }

@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 /// A song imported into the library. The audio file lives once in private storage;
-/// playlists, albums and tags only reference it by `id`.
+/// playlists and albums only reference it by `id`.
 @Model
 final class Track {
     @Attribute(.unique) var id: UUID

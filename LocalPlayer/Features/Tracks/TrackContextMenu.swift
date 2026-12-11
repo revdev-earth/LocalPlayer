@@ -41,9 +41,6 @@ struct TrackMenuItems: View {
 
         Divider()
 
-        Button { ui.present(.editTags(trackIDs: [track.id])) } label: {
-            Label("Edit tags", systemImage: "tag")
-        }
         Button { ui.present(.editMetadata(trackID: track.id)) } label: {
             Label("Edit metadata", systemImage: "pencil")
         }
@@ -98,9 +95,6 @@ struct TrackBatchMenuItems: View {
         }
         Button { ui.present(.addToAlbum(trackIDs: trackIDs)) } label: {
             Label("Add to custom album", systemImage: "square.stack")
-        }
-        Button { ui.present(.editTags(trackIDs: trackIDs)) } label: {
-            Label("Edit tags", systemImage: "tag")
         }
         Button { services.favorites.setFavorite(tracks, to: true) } label: {
             Label("Add to favorites", systemImage: "heart")

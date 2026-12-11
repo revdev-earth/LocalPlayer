@@ -60,7 +60,6 @@ private struct AppSheetHost: ViewModifier {
         case .playlist: "Delete playlist?"
         case .album: "Delete album?"
         case .folder: "Delete folder?"
-        case .tag: "Delete tag?"
         case nil: ""
         }
     }
@@ -68,7 +67,7 @@ private struct AppSheetHost: ViewModifier {
     private func deletionMessage(_ deletion: PendingDeletion) -> LocalizedStringKey {
         switch deletion {
         case .tracks:
-            "This permanently removes the audio file stored in the app, its covers, tags and playlist entries. The original file on your device or iCloud is not changed. This cannot be undone."
+            "This permanently removes the audio file stored in the app, its covers and playlist entries. The original file on your device or iCloud is not changed. This cannot be undone."
         case .trackFiles:
             "The audio files are deleted from your folder and the songs leave the library. If the folder is synced with other devices (Syncthing, iCloud…), the files will be deleted there too. This cannot be undone."
         case .playlist:
@@ -77,8 +76,6 @@ private struct AppSheetHost: ViewModifier {
             "The custom album will be deleted. Your songs stay in the library."
         case .folder:
             "The folder and its sub-folders will be deleted. Playlists and albums inside are kept."
-        case .tag:
-            "The tag will be removed from every song. Your songs stay in the library."
         }
     }
 
@@ -96,8 +93,6 @@ private struct AppSheetHost: ViewModifier {
             if let album = services.albums.album(id: id) { services.albums.delete(album) }
         case .folder(let id):
             if let folder = services.folders.folder(id: id) { services.folders.delete(folder) }
-        case .tag(let id):
-            if let tag = services.tags.tag(id: id) { services.tags.delete(tag) }
         }
         ui.pendingDeletion = nil
     }
@@ -121,11 +116,8 @@ struct AppSheetContent: View {
         case .editAlbum(let id): CollectionEditorSheet(mode: .editAlbum(id: id))
         case .newFolder(let parent): FolderNameSheet(mode: .create(parentID: parent))
         case .renameFolder(let id): FolderNameSheet(mode: .rename(id: id))
-        case .newTag: TagEditorSheet(mode: .create)
-        case .editTag(let id): TagEditorSheet(mode: .edit(id: id))
         case .addToPlaylist(let ids): AddToCollectionSheet(kind: .playlist, trackIDs: ids)
         case .addToAlbum(let ids): AddToCollectionSheet(kind: .album, trackIDs: ids)
-        case .editTags(let ids): EditTagsSheet(trackIDs: ids)
         case .editMetadata(let id): EditMetadataSheet(trackID: id)
         case .fileInfo(let id): FileInfoSheet(trackID: id)
         case .changeCover(let id): ChangeTrackCoverSheet(trackID: id)

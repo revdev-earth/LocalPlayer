@@ -11,6 +11,7 @@ struct CollectionHeaderView<MenuContent: View>: View {
     let isPlayingThisCollection: Bool
     var onAddSongs: (() -> Void)?
     let onPlay: () -> Void
+    let isShuffleOn: Bool
     let onShuffle: () -> Void
     @ViewBuilder var menu: () -> MenuContent
 
@@ -58,7 +59,7 @@ struct CollectionHeaderView<MenuContent: View>: View {
 
                 Spacer()
 
-                iconButton("shuffle", label: "Shuffle play", action: onShuffle)
+                iconButton("shuffle", label: "Shuffle", isActive: isShuffleOn, action: onShuffle)
                 PrimaryPlayButton(isPlaying: isPlayingThisCollection, action: onPlay)
             }
         }
@@ -66,15 +67,17 @@ struct CollectionHeaderView<MenuContent: View>: View {
         .padding(.bottom, AppSpacing.small)
     }
 
-    private func iconButton(_ systemName: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+    private func iconButton(_ systemName: String, label: LocalizedStringKey, isActive: Bool = false,
+                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(AppColors.textSecondary)
+                .foregroundStyle(isActive ? AppColors.accent : AppColors.textSecondary)
                 .frame(width: AppSize.minTouch, height: AppSize.minTouch)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 }

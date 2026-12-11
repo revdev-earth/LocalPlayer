@@ -44,14 +44,4 @@ enum AppColors {
 
     // Semantic
     static let destructive = Color(hex: 0xFF5A5F)
-
-    /// Colors offered when creating a tag. Stored on `Tag.color` as hex strings.
-    static let tagPalette: [String] = [
-        "#3478F6", "#8E5CF6", "#E0559B", "#E5484D",
-        "#F5873B", "#E8B93A", "#3FB57A", "#2BA8A4"
-    ]
-
-    static func tag(_ hex: String) -> Color {
-        Color(hexString: hex) ?? accent
-    }
 }

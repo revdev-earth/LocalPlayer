@@ -57,18 +57,9 @@ nonisolated struct PlaybackQueueService {
 
     // MARK: - Shuffle
 
+    /// Only flips the mode: the current queue is never reordered, so the button just
+    /// highlights on/off. Shuffled playback is decided when the queue is loaded.
     mutating func setShuffle(_ enabled: Bool) {
-        guard enabled != isShuffled, !order.isEmpty else { isShuffled = enabled; return }
-        if enabled {
-            // Keep what was already played and the current song; shuffle only what is coming.
-            let head = Array(order[...index])
-            let tail = Array(order[(index + 1)...]).shuffled()
-            order = head + tail
-        } else {
-            let current = currentID
-            order = originalOrder
-            index = current.flatMap { order.firstIndex(of: $0) } ?? 0
-        }
         isShuffled = enabled
     }
 

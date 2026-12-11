@@ -10,7 +10,7 @@ struct CollectionContent {
     var tracks: [Track]
 }
 
-/// Shared screen for playlists, custom albums, original albums, artists, genres, tags,
+/// Shared screen for playlists, custom albums, original albums, artists, genres,
 /// favorites, all songs and recently added. Capabilities depend on the route.
 struct CollectionDetailView: View {
     let route: Route
@@ -97,15 +97,16 @@ struct CollectionDetailView: View {
     private var compactHeaderRow: some View {
         HStack(spacing: AppSpacing.small) {
             PrimaryPlayButton(isPlaying: isPlayingThisCollection, size: 44, action: togglePlay)
-            Button { start(at: nil, shuffle: true) } label: {
+            Button { services.player.toggleShuffle() } label: {
                 Image(systemName: "shuffle")
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(AppColors.textSecondary)
+                    .foregroundStyle(services.player.shuffleEnabled ? AppColors.accent : AppColors.textSecondary)
                     .frame(width: AppSize.minTouch, height: AppSize.minTouch)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Shuffle play")
+            .accessibilityLabel("Shuffle")
+            .accessibilityAddTraits(services.player.shuffleEnabled ? .isSelected : [])
             Menu {
                 optionsMenu
             } label: {
@@ -146,7 +147,8 @@ struct CollectionDetailView: View {
             isPlayingThisCollection: isPlayingThisCollection,
             onAddSongs: addSongsAction,
             onPlay: togglePlay,
-            onShuffle: { start(at: nil, shuffle: true) },
+            isShuffleOn: services.player.shuffleEnabled,
+            onShuffle: { services.player.toggleShuffle() },
             menu: { optionsMenu }
         )
         .listRowInsets(EdgeInsets())
@@ -194,7 +196,7 @@ struct CollectionDetailView: View {
     }
 
     private func row(for track: Track, reorder native: TrackReorder? = nil) -> some View {
-        let onPlay: (() -> Void)? = isEditing ? nil : { start(at: track, shuffle: false) }
+        let onPlay: (() -> Void)? = isEditing ? nil : { start(at: track) }
         let reorder: TrackReorder? = native ?? (showsDragHandles
             ? TrackReorder { draggedID in
                 if route.supportsLibraryOrder {
@@ -327,12 +329,6 @@ struct CollectionDetailView: View {
             Button(role: .destructive) { ui.pendingDeletion = .album(id) } label: {
                 Label("Delete album", systemImage: "trash")
             }
-        case .tag(let id):
-            Divider()
-            Button { ui.present(.editTag(id: id)) } label: { Label("Edit tag", systemImage: "pencil") }
-            Button(role: .destructive) { ui.pendingDeletion = .tag(id) } label: {
-                Label("Delete tag", systemImage: "trash")
-            }
         default:
             EmptyView()
         }
@@ -357,7 +353,6 @@ struct CollectionDetailView: View {
         case .playlist: "Remove from this playlist"
         case .album: "Remove from this album"
         case .favorites: "Remove from favorites"
-        case .tag: "Remove this tag"
         default: "Remove from this collection"
         }
     }
@@ -393,8 +388,6 @@ struct CollectionDetailView: View {
             }
         case .favorites:
             return { services.favorites.setFavorite(services.tracks.tracks(ids: ids), to: false) }
-        case .tag(let id):
-            return { services.tags.remove(tagIDs: [id], from: ids) }
         default:
             return nil
         }
@@ -455,18 +448,20 @@ struct CollectionDetailView: View {
         if player.source == playbackSource, player.hasCurrentTrack {
             player.togglePlayPause()
         } else {
-            start(at: nil, shuffle: false)
+            start(at: nil)
         }
     }
 
-    private func start(at track: Track?, shuffle: Bool) {
+    /// Starts playback honoring the shuffle toggle: with it on, the chosen song (or a random one)
+    /// plays first and the rest follows in random order.
+    private func start(at track: Track?) {
         guard !displayed.isEmpty else { return }
-        if shuffle {
-            services.player.play(tracks: displayed, startIndex: Int.random(in: 0..<displayed.count), shuffle: true, source: playbackSource)
-        } else if let track {
+        let shuffle = services.player.shuffleEnabled
+        if let track {
             services.player.play(track: track, in: displayed, source: playbackSource)
         } else {
-            services.player.play(tracks: displayed, startIndex: 0, shuffle: false, source: playbackSource)
+            services.player.play(tracks: displayed, startIndex: shuffle ? Int.random(in: 0..<displayed.count) : 0,
+                                 shuffle: shuffle, source: playbackSource)
         }
     }
 
@@ -545,12 +540,7 @@ struct CollectionDetailView: View {
             return CollectionContent(title: path.split(separator: "/").last.map(String.init) ?? path,
                                      kindLabel: "Imported folder",
                                      artwork: ArtworkResolver.collage(of: tracks), symbol: "folder", tracks: tracks)
-        case .tag(let id):
-            guard let tag = services.tags.tag(id: id) else { return nil }
-            let tracks = services.tags.tracks(withTagIDs: [id], matchAll: false)
-            return CollectionContent(title: tag.name, kindLabel: "Tag",
-                                     artwork: ArtworkResolver.collage(of: tracks), symbol: "tag", tracks: tracks)
-        case .folder, .localFolder, .tags, .tagFilter:
+        case .folder, .localFolder:
             return nil
         }
     }

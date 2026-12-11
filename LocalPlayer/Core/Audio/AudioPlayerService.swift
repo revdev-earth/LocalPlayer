@@ -88,7 +88,7 @@ final class AudioPlayerService {
     /// Plays `track` as part of `tracks` (used when tapping a row).
     func play(track: Track, in tracks: [Track], source: PlaybackSource) {
         let index = tracks.firstIndex { $0.id == track.id } ?? 0
-        play(tracks: tracks, startIndex: index, shuffle: false, source: source)
+        play(tracks: tracks, startIndex: index, shuffle: shuffleEnabled, source: source)
     }
 
     // MARK: - Transport

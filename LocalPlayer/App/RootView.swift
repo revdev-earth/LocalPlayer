@@ -43,6 +43,8 @@ struct RootView: View {
         .fullScreenCover(isPresented: $ui.isPlayerPresented) {
             FullPlayerView()
                 .appSheetHost(.player)
+                // Clear so the app shows through behind the player while it is dragged down.
+                .presentationBackground(.clear)
         }
         .appSheetHost(.root)
         .importFlow()

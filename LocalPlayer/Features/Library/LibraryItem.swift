@@ -10,8 +10,6 @@ enum LibraryItem: Identifiable {
     case folder(Folder, itemCount: Int)
     case sourceFolder(SourceFolderSummary)
     case artist(ArtistSummary)
-    case tag(Tag, count: Int)
-    case tagFilter
 
     var id: String {
         switch self {
@@ -23,15 +21,13 @@ enum LibraryItem: Identifiable {
         case .folder(let folder, _): "folder-\(folder.id)"
         case .sourceFolder(let summary): "source-\(summary.id)"
         case .artist(let summary): "artist-\(summary.id)"
-        case .tag(let tag, _): "tag-\(tag.id)"
-        case .tagFilter: "tagFilter"
         }
     }
 
     /// Pinned shortcuts stay on top whatever the sort order is.
     var isPinned: Bool {
         switch self {
-        case .favorites, .allSongs, .tagFilter: true
+        case .favorites, .allSongs: true
         default: false
         }
     }
@@ -46,8 +42,6 @@ enum LibraryItem: Identifiable {
         case .folder(let folder, _): .folder(folder.id)
         case .sourceFolder(let summary): .localFolder(summary.path)
         case .artist(let summary): .artist(summary.name)
-        case .tag(let tag, _): .tag(tag.id)
-        case .tagFilter: .tagFilter
         }
     }
 
@@ -61,8 +55,6 @@ enum LibraryItem: Identifiable {
         case .folder(let folder, _): folder.name
         case .sourceFolder(let summary): summary.name
         case .artist(let summary): summary.name.artistDisplay
-        case .tag(let tag, _): tag.name
-        case .tagFilter: L10n.string("Combine tags")
         }
     }
 
@@ -79,8 +71,6 @@ enum LibraryItem: Identifiable {
                 ? Text("Linked folder · \(summary.trackCount) songs")
                 : Text("\(summary.parentPath) · \(summary.trackCount) songs")
         case .artist(let summary): Text("Artist · \(summary.trackCount) songs")
-        case .tag(_, let count): Text("Tag · \(count) songs")
-        case .tagFilter: Text("Find songs with several tags")
         }
     }
 
@@ -103,8 +93,6 @@ enum LibraryItem: Identifiable {
         case .folder: "folder.fill"
         case .sourceFolder: "folder"
         case .artist: "music.mic"
-        case .tag: "tag.fill"
-        case .tagFilter: "line.3.horizontal.decrease.circle"
         }
     }
 
@@ -119,7 +107,6 @@ enum LibraryItem: Identifiable {
         case .playlist(let playlist, _, _): playlist.createdAt
         case .customAlbum(let album, _, _): album.createdAt
         case .folder(let folder, _): folder.createdAt
-        case .tag(let tag, _): tag.createdAt
         default: .distantPast
         }
     }
@@ -131,7 +118,7 @@ enum LibraryItem: Identifiable {
 }
 
 enum LibraryFilter: String, CaseIterable, Identifiable {
-    case all, local, playlists, albums, artists, tags
+    case all, local, playlists, albums, artists
 
     var id: String { rawValue }
 
@@ -142,7 +129,6 @@ enum LibraryFilter: String, CaseIterable, Identifiable {
         case .albums: "Albums"
         case .local: "Local"
         case .artists: "Artists"
-        case .tags: "Tags"
         }
     }
 }

@@ -95,17 +95,3 @@ struct FolderMenuItems: View {
         }
     }
 }
-
-struct TagMenuItems: View {
-    let tag: Tag
-
-    @Environment(AppUIState.self) private var ui
-
-    var body: some View {
-        Button { ui.present(.editTag(id: tag.id)) } label: { Label("Edit tag", systemImage: "pencil") }
-        Divider()
-        Button(role: .destructive) { ui.pendingDeletion = .tag(tag.id) } label: {
-            Label("Delete tag", systemImage: "trash")
-        }
-    }
-}
